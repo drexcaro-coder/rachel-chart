@@ -83,12 +83,16 @@ class Chart extends RC.Emitter {
     try { sym = await RC.symbols.resolve(key); } catch (e) { this.msg('Unknown symbol ' + key, 'err'); return; }
     if (my !== this._symReq || this._dead) return;
     if (this.replay) this.stopReplay(true);
+    const changed = !this.sym || this.sym.key !== sym.key;
     this.sym = sym; this.cfg.symbol = sym.key;
+    if (changed && !initial) this._autoScaleAll();
     this._bindFeed(initial);
     if (this.dm) this.dm.setSymbol(sym.key);
     this.emit('symbol', sym); this.emit('change');
   }
-  setInterval(iv) { iv = IV.norm(iv); if (iv === this.cfg.iv && this.feed) return; this.cfg.iv = iv; if (this.replay) this.stopReplay(true); if (this.sym) this._bindFeed(); for (const ind of this.inds) this._bindExt(ind); this.emit('interval', iv); this.emit('change'); }
+  /** like TradingView: a new symbol or interval returns every price scale to auto */
+  _autoScaleAll() { let any = false; for (const p of this.panes) if (!p.auto) { p.auto = true; any = true; } if (any) { this._savePanes(); this.layoutDirty = true; } }
+  setInterval(iv) { iv = IV.norm(iv); if (iv === this.cfg.iv && this.feed) return; this.cfg.iv = iv; if (this.replay) this.stopReplay(true); this._autoScaleAll(); if (this.sym) this._bindFeed(); for (const ind of this.inds) this._bindExt(ind); this.emit('interval', iv); this.emit('change'); }
   setType(t) {
     if (t === this.cfg.type) return; const was = RC.isPriceType(this.cfg.type), now = RC.isPriceType(t);
     this.cfg.type = t; this._rebuild(); if (was || now) this.fitView(); this.recalc(true); this.render(true); this.emit('type', t); this.emit('change');

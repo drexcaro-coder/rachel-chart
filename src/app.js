@@ -2,7 +2,7 @@
 (function (RC) {
 'use strict';
 const h = RC.h, ui = RC.ui, IV = RC.IV;
-const APPV = RC.APPV = '2026.12.12.2';
+const APPV = RC.APPV = '2026.12.12.3';
 
 /* =================== settings =================== */
 const S = RC.S = RC.merge(RC.settingsDefaults(), RC.store.get('settings', {}) || {});
