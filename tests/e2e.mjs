@@ -225,7 +225,15 @@ async function phone(browser) {
   await step('phone: symbol search', async () => { await page.locator('#toolbar .tb.sym').tap(); await page.waitForSelector('.ssearch'); await page.fill('.ssearch input', 'gold'); await sleep(600); await page.screenshot({ path: join(shots, 'p05-search.png') }); await page.locator('.ssearch .ib[title=Close]').tap(); });
   await step('phone: drawing sheet', async () => { await page.locator('#drawfab').tap(); await sleep(300); await page.screenshot({ path: join(shots, 'p06-draw-sheet.png') }); await page.locator('.menu .mi', { hasText: 'Trend Line' }).first().tap(); const box = await page.locator('.cell.shown .ov').boundingBox(); await page.touchscreen.tap(box.x + 100, box.y + 300); await page.touchscreen.tap(box.x + 250, box.y + 200); await sleep(300); const n = await page.evaluate(() => RC.app.active.dm.list.length); if (n < 1) throw new Error('no drawing from taps'); await page.screenshot({ path: join(shots, 'p07-drawn.png') }); });
   await step('phone: indicators', async () => { await page.locator('#mnav button', { hasText: 'Indicators' }).tap(); await page.waitForSelector('.idlg'); await sleep(200); await page.screenshot({ path: join(shots, 'p08-indicators.png') }); await page.locator('.irow', { hasText: 'MACD' }).first().tap(); await page.locator('.idlg .ib[title=Close]').tap(); await sleep(500); await page.screenshot({ path: join(shots, 'p09-macd.png') }); });
-  await step('phone: landscape', async () => { await page.setViewportSize({ width: 915, height: 412 }); await sleep(700); await page.screenshot({ path: join(shots, 'p10-landscape.png') }); });
+  const autoTap = async label => {
+    await page.evaluate(() => { const c = RC.app.active; c.main.auto = false; c.main.lo = 0; c.main.hi = 1e6; c._savePanes(); c.render(true); c.draw(); });
+    const r = await page.evaluate(() => { const b = document.querySelector('.cell.shown .autobtn'), q = b.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, hit = document.elementFromPoint(x, y); return { x, y, w: q.width, top: !!hit && hit.closest('.autobtn') === b, cover: hit ? (hit.closest('button') || hit).id || hit.tagName : null }; });
+    if (r.w !== 26 || !r.top) throw new Error(label + ': auto-fit button not tappable, covered by ' + r.cover);
+    await page.touchscreen.tap(r.x, r.y);
+    const auto = await page.evaluate(() => RC.app.active.main.auto); if (auto !== true) throw new Error(label + ': tap did not restore auto scale');
+  };
+  await step('phone: auto-fit button is tappable (not under the drawing button)', () => autoTap('portrait'));
+  await step('phone: landscape', async () => { await page.setViewportSize({ width: 915, height: 412 }); await sleep(700); await page.screenshot({ path: join(shots, 'p10-landscape.png') }); await autoTap('landscape'); });
   await ctx.close();
 }
 
