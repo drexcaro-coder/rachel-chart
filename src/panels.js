@@ -162,21 +162,38 @@ function hotPanel(body, head) {
 }
 
 /* =================== economic calendar =================== */
+const CAL_CC = { USD: 'us', EUR: 'eu', GBP: 'gb', JPY: 'jp', AUD: 'au', CAD: 'ca', CHF: 'ch', NZD: 'nz', CNY: 'cn' };
+let calWidget = false;   // Forex Factory rate-limits shared cloud IPs; after a refusal use the embeddable calendar for this session
 function calPanel(body, head) {
   let imp = S().calImp || { High: true, Medium: true, Low: false, Holiday: false }, cur = S().calCur || '', timer = null, ev = [];
   const chips = h('div', { class: 'cchips' }, ['High', 'Medium', 'Low', 'Holiday'].map(k => { const b = h('button', { class: 'chip i' + k + (imp[k] ? ' on' : ''), onclick: () => { imp[k] = !imp[k]; b.classList.toggle('on', imp[k]); S().calImp = imp; app().saveSettings(); draw(); } }, k); return b; }));
   head.append(h('b', null, 'This week'), h('div', { class: 'sp' }), ui.sel(cur, [['', 'All'], 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CAD', 'CHF', 'NZD', 'CNY'], v => { cur = v; S().calCur = v; app().saveSettings(); draw(); }));
-  const box = h('div', { class: 'cal' }); body.append(chips, box, h('div', { class: 'fh' }, 'Source: Forex Factory weekly calendar. Times in your time zone.'));
+  const box = h('div', { class: 'cal' }), note = h('div', { class: 'fh' }, 'Source: Forex Factory weekly calendar. Times in your time zone.');
+  body.append(chips, box, note);
+  function widget() {
+    box.innerHTML = ''; box.className = 'cal tvcal'; note.textContent = 'Economic calendar widget by TradingView (the Forex Factory feed is busy right now).';
+    const wrap = h('div', { class: 'tradingview-widget-container' }, h('div', { class: 'tradingview-widget-container__widget' }));
+    const sc = document.createElement('script'); sc.type = 'text/javascript'; sc.async = true; sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-events.js';
+    sc.textContent = JSON.stringify({ colorTheme: document.documentElement.dataset.dark === '0' ? 'light' : 'dark', isTransparent: true, width: '100%', height: '100%', locale: 'en',
+      importanceFilter: imp.Low ? '-1,0,1' : imp.Medium === false ? '1' : '0,1', countryFilter: cur && CAL_CC[cur] ? CAL_CC[cur] : 'us,eu,gb,jp,cn,ca,au,nz,ch' });
+    wrap.append(sc); box.append(wrap);
+  }
   async function load() {
     clearTimeout(timer);
-    try { const j = await RC.net.get('https://nfs.faireconomy.media/ff_calendar_thisweek.json', 'proxy', 15000); ev = (Array.isArray(j) ? j : []).map(e => ({ t: Date.parse(e.date), title: e.title, ccy: e.country, imp: e.impact, f: e.forecast, p: e.previous, a: e.actual })).filter(e => isFinite(e.t)).sort((a, b) => a.t - b.t); draw(); }
-    catch (e) {
-      if (!ev.length) { box.innerHTML = ''; box.append(h('div', { class: 'sempty' }, /429/.test(String(e.status || e.message)) ? 'The calendar source is busy right now. Retrying in a couple of minutes…' : 'The calendar could not be loaded (' + (e.message || 'network') + '). It loads through the data proxy, see Settings → Data.')); }
-      timer = setTimeout(load, 2.5 * 60000); return;
-    }
-    timer = setTimeout(load, 15 * 60000);
+    if (calWidget && !ev.length) { widget(); timer = setTimeout(retry, 30 * 60000); return; }
+    try { await fetchFF(); draw(); timer = setTimeout(load, 15 * 60000); }
+    catch (e) { if (!ev.length) { calWidget = true; widget(); } timer = setTimeout(retry, (ev.length ? 5 : 30) * 60000); }
   }
+  async function fetchFF() {
+    const j = await RC.net.get('https://nfs.faireconomy.media/ff_calendar_thisweek.json', 'proxy', 12000);
+    ev = (Array.isArray(j) ? j : []).map(e => ({ t: Date.parse(e.date), title: e.title, ccy: e.country, imp: e.impact, f: e.forecast, p: e.previous, a: e.actual })).filter(e => isFinite(e.t)).sort((a, b) => a.t - b.t);
+    if (!ev.length) throw new Error('empty calendar');
+    calWidget = false; box.className = 'cal'; note.textContent = 'Source: Forex Factory weekly calendar. Times in your time zone.';
+  }
+  async function retry() { try { await fetchFF(); draw(); timer = setTimeout(load, 15 * 60000); } catch (e) { timer = setTimeout(retry, 30 * 60000); } }
   function draw() {
+    chips.hidden = calWidget && !ev.length;
+    if (calWidget && !ev.length) { widget(); return; }
     box.innerHTML = ''; const now = Date.now(), tz = RC.tz.local; let day = '', nextMarked = false;
     const L = ev.filter(e => imp[e.imp] !== false && (imp[e.imp] || !(e.imp in imp)) && (!cur || e.ccy === cur));
     if (!L.length) box.append(h('div', { class: 'sempty' }, ev.length ? 'No events match the filters.' : 'Loading…'));
@@ -189,7 +206,7 @@ function calPanel(body, head) {
     }
     const n = RC.$('.cev.next', box); if (n) setTimeout(() => n.scrollIntoView({ block: 'center' }), 30);
   }
-  load(); draw();
+  if (!calWidget) draw(); load();
   return { destroy() { clearTimeout(timer); } };
 }
 

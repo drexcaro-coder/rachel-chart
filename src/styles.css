@@ -268,6 +268,7 @@ input[type=range] { accent-color: var(--accent); }
 .chip { padding: 3px 9px; border-radius: 11px; border: 1px solid var(--border); color: var(--muted); font-size: .85em; font-weight: 600; } .chip.on { color: var(--text); background: var(--panel2); }
 .chip.iHigh.on { border-color: var(--down); } .chip.iMedium.on { border-color: #ff9800; } .chip.iLow.on { border-color: #e0c341; }
 .cal { overflow-y: auto; flex: 1; }
+.cal.tvcal { overflow: hidden; display: flex; flex-direction: column; min-height: 460px; } .tvcal .tradingview-widget-container { flex: 1; min-height: 440px; } .tvcal .tradingview-widget-container__widget, .tvcal iframe { width: 100%; height: 100%; border: 0; }
 .cday { position: sticky; top: 0; padding: 8px 10px 4px; font-weight: 700; font-size: .85em; color: var(--accent); background: var(--panel); border-bottom: 1px solid var(--border); }
 .cev { display: grid; grid-template-columns: 44px 8px 34px 1fr; gap: 2px 8px; align-items: center; padding: 7px 10px; border-bottom: 1px solid var(--border); font-size: .92em; }
 .cev.past { opacity: .55; } .cev.next { background: var(--sel); }

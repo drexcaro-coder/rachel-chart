@@ -145,6 +145,16 @@ async function desktop(browser) {
   await step('layouts save + open', async () => { await page.evaluate(() => { RC.store.set('layouts', [{ id: 'x', name: 'Saved', at: Date.now(), tab: RC.clone(RC.app.tab()) }]); RC.dlg.layouts(); }); await page.waitForSelector('.modal .lrow'); await page.locator('.modal .lrow .btn.p').first().click(); await sleep(400); const n = await page.evaluate(() => RC.app.ws.tabs.length); if (n < 5) throw new Error('tabs ' + n); });
   await step('chart context menu', async () => { const box = await page.locator('.cell.shown .ov').boundingBox(); await page.mouse.click(box.x + 300, box.y + 200, { button: 'right' }); await page.waitForSelector('.menu'); await page.screenshot({ path: join(shots, 'd24-context.png') }); await page.keyboard.press('Escape'); });
   await step('persistence across reload', async () => { await page.evaluate(() => { RC.app.active.dm.add(RC.app.active.dm.make('hline', [{ t: RC.app.active.bars.at(-1).t, p: RC.app.active.bars.at(-1).c }], 'main')); RC.S.intro = 'never'; RC.app.saveSettings(); }); await sleep(800); await page.reload(); await chartReady(page, 50); const r = await page.evaluate(() => ({ tabs: RC.app.ws.tabs.length, draw: RC.app.active.dm.list.length, sym: RC.app.active.sym.key })); if (r.tabs < 5 || r.draw < 1) throw new Error(JSON.stringify(r)); });
+  await step('calendar falls back to the embeddable widget when Forex Factory refuses', async () => {
+    await page.route(/faireconomy/, r => r.fulfill({ status: 429, contentType: 'text/html', body: '<html>Rate Limited</html>' }));
+    await page.reload(); await chartReady(page, 20);
+    const m = page.locator('.modal .btn.p'); if (await m.count()) await m.first().click();
+    await page.click('#rail .rb[data-p="calendar"]');
+    await page.waitForSelector('.tvcal .tradingview-widget-container script[src*="embed-widget-events"]', { state: 'attached', timeout: 15000 });
+    const cfg = await page.evaluate(() => JSON.parse(document.querySelector('.tvcal script').textContent));
+    if (cfg.colorTheme !== 'dark' || !/us/.test(cfg.countryFilter)) throw new Error('widget config ' + JSON.stringify(cfg));
+    await page.unroute(/faireconomy/);
+  });
   await ctx.close();
 }
 

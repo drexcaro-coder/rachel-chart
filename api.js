@@ -1,10 +1,9 @@
 /* RACHEL CHART — data API for Cloudflare (Workers or Pages Functions).
    /api/health                 → status
    /api/proxy?u=<https url>    → GET-only market-data proxy, allow-listed hosts only (adds CORS)
-   /api/binance-symbols?m=spot|futures → compact Binance symbol list, cached 6 h */
+   Binance is not proxied: it refuses Cloudflare Worker traffic (403) but answers browsers directly. */
 const ALLOW = [
   /^query[12]\.finance\.yahoo\.com$/, /^nfs\.faireconomy\.media$/, /^cdn\.cboe\.com$/,
-  /^api\.binance\.com$/, /^data-api\.binance\.vision$/, /^fapi\.binance\.com$/,
   /^api\.bybit\.com$/, /^www\.okx\.com$/, /^api\.exchange\.coinbase\.com$/, /^api\.kraken\.com$/,
   /^api\.bitget\.com$/, /^api\.gateio\.ws$/, /^api\.kucoin\.com$/, /^api-futures\.kucoin\.com$/, /^api\.mexc\.com$/
 ];
@@ -48,19 +47,6 @@ async function proxy(url) {
     return new Response(r.body, { status: r.status, headers: h });
   } catch (e) { return json({ error: 'upstream failed', detail: String(e && e.message || e) }, 502); }
 }
-async function binanceSymbols(url, ctx) {
-  const m = url.searchParams.get('m') === 'futures' ? 'futures' : 'spot';
-  const cache = caches.default, key = new Request('https://rachel-chart.cache/binance-symbols-' + m);
-  const hit = await cache.match(key); if (hit) return hit;
-  const src = m === 'spot' ? ['https://data-api.binance.vision/api/v3/exchangeInfo?permissions=SPOT&symbolStatus=TRADING', 'https://api.binance.com/api/v3/exchangeInfo?permissions=SPOT'] : ['https://fapi.binance.com/fapi/v1/exchangeInfo'];
-  let j = null, err = '';
-  for (const s of src) { try { const r = await fetch(s, { headers: { 'User-Agent': UA } }); if (r.ok) { j = await r.json(); break; } err = 'HTTP ' + r.status; } catch (e) { err = String(e); } }
-  if (!j) return json({ error: 'binance unavailable', detail: err }, 502);
-  const symbols = (j.symbols || []).filter(s => s.status === 'TRADING' && (m === 'spot' || s.contractType === 'PERPETUAL')).map(s => { const pf = (s.filters || []).find(f => f.filterType === 'PRICE_FILTER'); return [s.symbol, s.baseAsset, s.quoteAsset, pf ? pf.tickSize : '']; });
-  const res = json({ m, n: symbols.length, symbols }, 200, { 'Cache-Control': 'public, max-age=21600' });
-  if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, res.clone())); else await cache.put(key, res.clone());
-  return res;
-}
 export async function handleApi(request, env, ctx) {
   const url = new URL(request.url);
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
@@ -68,6 +54,5 @@ export async function handleApi(request, env, ctx) {
   const path = url.pathname.replace(/^.*\/api\//, '').replace(/\/+$/, '');
   if (path === 'health') return json({ ok: true, app: 'RACHEL CHART', time: Date.now() });
   if (path === 'proxy') return proxy(url);
-  if (path === 'binance-symbols') return binanceSymbols(url, ctx);
   return json({ error: 'not found' }, 404);
 }

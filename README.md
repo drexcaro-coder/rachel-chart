@@ -17,7 +17,7 @@ Your own TradingView-style charting platform. It runs in any browser on PC, Mac,
 
 ## Put it online (recommended: Cloudflare, same as MEHX)
 
-Hosting it gives you a link that opens on every device, makes it installable, and turns on RACHEL's own data proxy for stocks, forex and Binance history.
+Hosting it gives you a link that opens on every device, makes it installable, and turns on RACHEL's own data proxy for stocks, forex, indices and the economic calendar.
 
 1. Create a new GitHub repository, e.g. `rachel-chart`, and upload everything in this folder (or let Claude push it).
 2. Open Cloudflare dashboard → **Workers & Pages → Create → Import a repository**. Pick `rachel-chart`.
@@ -36,7 +36,7 @@ Your tabs, drawings, alerts and settings are saved on each device. Use *Settings
 
 ## Try it before deploying
 
-Open `public/index.html` in Chrome or Edge. Crypto and gold stream live right away. Stocks and forex use your MEHX worker's proxy (already set under *Settings → Data*). Installing and Binance history need the hosted version.
+Open `public/index.html` in Chrome or Edge. Crypto and gold stream live right away. Stocks and forex use your MEHX worker's proxy (already set under *Settings → Data*). Installing needs the hosted version.
 
 ## Data notes
 
@@ -52,7 +52,7 @@ src/            source modules (core, data feeds, indicators, engine, drawings, 
 build/build.mjs bundles src/ into public/index.html (one self-contained file)
 public/         the deployable app: index.html, sw.js, manifest, icons
 worker.js       Cloudflare Worker: serves public/ and the /api routes
-api.js          /api/proxy (allow-listed market data only), /api/binance-symbols, /api/health
+api.js          /api/proxy (allow-listed market data only) and /api/health
 tests/          unit tests, real exchange payload fixtures, browser tests
 ```
 

@@ -95,15 +95,12 @@ EX.BINANCE = {
     const out = [];
     const take = (arr, m) => { for (const x of arr || []) out.push(mkSym('BINANCE', x[0] + (m === 'perp' ? '.P' : ''), x[0], m, x[1], x[2], x[3])); };
     for (const m of ['spot', 'futures']) {
-      let rows = null;
-      try { rows = (await net.api('binance-symbols?m=' + m, 20000)).symbols; } catch (e) { /* worker not deployed */ }
-      if (!rows) {
-        try {
-          const j = await net.get(m === 'spot' ? 'https://data-api.binance.vision/api/v3/exchangeInfo?permissions=SPOT&symbolStatus=TRADING' : 'https://fapi.binance.com/fapi/v1/exchangeInfo', 'direct', 25000);
-          rows = (j.symbols || []).filter(s => s.status === 'TRADING' && (m === 'spot' || s.contractType === 'PERPETUAL'))
-            .map(s => { const pf = (s.filters || []).find(f => f.filterType === 'PRICE_FILTER'); return [s.symbol, s.baseAsset, s.quoteAsset, pf ? pf.tickSize : '']; });
-        } catch (e) { rows = []; }
-      }
+      let rows = [];
+      try {   // straight from Binance: it answers browsers directly but refuses Cloudflare Worker traffic (HTTP 403)
+        const j = await net.get(m === 'spot' ? 'https://data-api.binance.vision/api/v3/exchangeInfo?permissions=SPOT&symbolStatus=TRADING' : 'https://fapi.binance.com/fapi/v1/exchangeInfo', 'direct', 25000);
+        rows = (j.symbols || []).filter(s => s.status === 'TRADING' && (m === 'spot' || s.contractType === 'PERPETUAL'))
+          .map(s => { const pf = (s.filters || []).find(f => f.filterType === 'PRICE_FILTER'); return [s.symbol, s.baseAsset, s.quoteAsset, pf ? pf.tickSize : '']; });
+      } catch (e) { rows = []; }
       take(rows, m === 'spot' ? 'spot' : 'perp');
     }
     return out;
@@ -111,7 +108,7 @@ EX.BINANCE = {
   async hist(s, iv, end, limit) {
     const perp = s.m === 'perp';
     const url = (perp ? 'https://fapi.binance.com/fapi/v1/klines?' : 'https://data-api.binance.vision/api/v3/klines?') + qs({ symbol: s.id, interval: this.iv[iv], endTime: end - 1, limit: Math.min(limit, perp ? 1500 : 1000) });
-    const j = await net.get(url, 'auto');
+    const j = await net.get(url, 'direct');
     return asc(j.map(a => ({ t: a[0], o: +a[1], h: +a[2], l: +a[3], c: +a[4], v: +a[5], tb: +a[9] })));
   },
   live: { k: s => [s.m === 'perp' ? 'BINANCE-f' : 'BINANCE-s', s.id.toLowerCase() + '@kline_1m'], t: s => [s.m === 'perp' ? 'BINANCE-f' : 'BINANCE-s', s.id.toLowerCase() + '@miniTicker'] }

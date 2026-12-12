@@ -124,7 +124,7 @@ class Chart extends RC.Emitter {
   _errText(e) {
     const m = (e && e.message) || String(e), ex = this.sym && this.sym.ex;
     if (ex === 'YF' && /proxy|reach|Network|Failed/i.test(m)) return 'Stocks, forex and indices need the RACHEL data proxy. Deploy the app to Cloudflare (see README) or add a proxy in Settings → Data.';
-    if (ex === 'BINANCE' && /proxy|Network|Failed|fetch/i.test(m)) return 'Binance history is blocked on this connection. It loads through the RACHEL data proxy once the app runs on Cloudflare. Bybit, OKX and Bitget work right away.';
+    if (ex === 'BINANCE' && /proxy|Network|Failed|fetch/i.test(m)) return 'Binance didn’t answer on this connection (some networks block it). Open the same pair on Bybit, OKX or Bitget instead.';
     return 'Couldn’t load ' + (this.sym ? this.sym.s : 'symbol') + ': ' + m;
   }
   msg(t, kind) {
