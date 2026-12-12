@@ -23,6 +23,7 @@ const P = {
   link: 'M7.5 10.5l3-3M6 8L4.5 9.5a2.5 2.5 0 0 0 3.5 3.5L9.5 12M12 10l1.5-1.5A2.5 2.5 0 0 0 10 5L8.5 6.5', save: 'M3 3h10l2 2v10H3zM6 3v4h6V3M5 15v-5h8v5', folder: 'M2 5h5l2 2h7v8H2z', tabs: 'M2 6h14v9H2zM2 6V3h5v3', copy: 'M6 6h9v9H6zM3 12V3h9',
   sun: 'M9 5a4 4 0 1 0 .01 0zM9 1v2M9 15v2M1 9h2M15 9h2M3.3 3.3l1.4 1.4M13.3 13.3l1.4 1.4M3.3 14.7l1.4-1.4M13.3 4.7l1.4-1.4', palette: 'M9 2a7 7 0 0 0 0 14c1 0 1.5-.7 1.5-1.5 0-1 1-1.5 2-1.5H14a2 2 0 0 0 2-2c0-5-3-9-7-9zM5.5 8h0M8 5h0M11.5 6h0',
   stay: 'M3 15l1-4 8-8 3 3-8 8zM2 2l14 14', keyboard: 'M2 5h14v9H2zM5 8h0M8 8h0M11 8h0M14 8h0M5 11h8', help: 'M9 2a7 7 0 1 0 .01 0zM7 7a2 2 0 1 1 3 1.7c-.6.4-1 .8-1 1.5M9 13h0', play: 'M5 3l10 6-10 6z', pause: 'M5 3h3v12H5zM10 3h3v12h-3z', step: 'M4 3l8 6-8 6zM13 3h2v12h-2z',
+  vprofile: 'M3 3v12M3 4.5h5M3 7.5h9M3 10.5h12M3 13.5h7',
   first: 'M14 3L6 9l8 6zM3 3h2v12H3z', check: 'M3 9l4 4 8-8', drag: 'M6 4h0M12 4h0M6 9h0M12 9h0M6 14h0M12 14h0', percent: 'M4 14L14 4M5 4a1.5 1.5 0 1 0 .01 0zM13 11a1.5 1.5 0 1 0 .01 0z', log: 'M3 3v12h12M6 12c3 0 4-7 8-8', sync: 'M3 9a6 6 0 0 1 10.5-4M15 9A6 6 0 0 1 4.5 13M13 2v3h-3M5 16v-3h3', pin: 'M9 16V10M5 10h8M6 10V4h6v6M5 4h8'
 };
 ui.ico = function (name, cls) {
@@ -33,7 +34,7 @@ ui.ico = function (name, cls) {
 ui.TOOL_ICON = { trendline: 'trend', ray: 'ray', infoline: 'trend', extline: 'trend', trendangle: 'trend', hline: 'hline', hray: 'hline', vline: 'vline', crossline: 'cross', arrowline: 'trend', channel: 'channel', regression: 'channel', flattop: 'channel', disjoint: 'channel', avwap: 'line',
   fib: 'fib', fibext: 'fib', fibchannel: 'fib', fibtime: 'vline', fibfan: 'gann', fibtimetrend: 'vline', fibcircles: 'circle', fibspiral: 'circle', fibarcs: 'circle', fibwedge: 'gann', pitchfan: 'pitch', pitchfork: 'pitch', schiff: 'pitch', modschiff: 'pitch', insidepf: 'pitch', gannbox: 'gann', gannsqfixed: 'gann', gannsquare: 'gann', gannfan: 'gann',
   xabcd: 'pattern', cypher: 'pattern', hs: 'pattern', abcd: 'pattern', tripat: 'pattern', threedrives: 'pattern', ew12345: 'elliott', ewabc: 'elliott', ewabcde: 'elliott', ewwxy: 'elliott', ewwxyxz: 'elliott', cyclic: 'vline', timecycles: 'circle', sine: 'line',
-  longpos: 'long', shortpos: 'long', forecast: 'trend', barspattern: 'candles', ghostfeed: 'candles', projection: 'trend', pricerange: 'ruler', daterange: 'ruler', dpr: 'ruler', fixedvp: 'bars', anchoredvp: 'bars', sector: 'circle',
+  longpos: 'long', shortpos: 'long', forecast: 'trend', barspattern: 'candles', ghostfeed: 'candles', projection: 'trend', pricerange: 'ruler', daterange: 'ruler', dpr: 'ruler', fixedvp: 'vprofile', anchoredvp: 'vprofile', sector: 'circle',
   brush: 'brush', highlighter: 'brush', rect: 'rect', rotrect: 'rect', path: 'path', circle: 'circle', ellipse: 'circle', polyline: 'path', triangle: 'pattern', arc: 'circle', curve: 'path', dcurve: 'path',
   text: 'text', anchoredtext: 'text', note: 'note', anchorednote: 'note', pricenote: 'note', pin: 'pin', table: 'data', callout: 'note', comment: 'note', pricelabel: 'note', signpost: 'pin', flagmark: 'pin', arrowmarker: 'arrow', arrowup: 'arrow', arrowdown: 'arrow', arrowleft: 'arrow', arrowright: 'arrow', icon: 'emoji' };
 ui.TYPE_ICON = { bars: 'bars', candles: 'candles', hollow: 'candles', volcandles: 'candles', line: 'line', linemk: 'line', step: 'line', area: 'area', hlcarea: 'area', baseline: 'baseline', columns: 'bars', hilo: 'bars', heikin: 'heikin', renko: 'renko', linebreak: 'renko', kagi: 'line', pnf: 'renko', range: 'bars' };
@@ -42,7 +43,7 @@ ui.TYPE_ICON = { bars: 'bars', candles: 'candles', hollow: 'candles', volcandles
 const layer = () => RC.$('#layer') || document.body;
 let openMenus = [];
 ui.closeMenus = function (keep) { for (const m of openMenus.slice()) if (!keep || !keep.includes(m)) { m.remove(); openMenus = openMenus.filter(x => x !== m); } };
-document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.menu,.cpk,.pop')) ui.closeMenus(); }, true);
+document.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.menu,.cpk,.pop')) { if (openMenus.length) ui._popClosedAt = e.timeStamp; ui.closeMenus(); } }, true);
 window.addEventListener('blur', () => ui.closeMenus());
 function place(el, anchor, opts) {
   layer().append(el);
@@ -99,7 +100,7 @@ ui.modal = function (o) {
   box.append(head);
   const body = h('div', { class: 'mbody' }); if (o.body) body.append(o.body); box.append(body);
   if (o.foot) box.append(h('div', { class: 'mfoot' }, o.foot));
-  bd.append(box); bd.addEventListener('pointerdown', e => { if (e.target === bd && !o.sticky) close(); });
+  bd.append(box); bd.addEventListener('pointerdown', e => { if (e.target === bd && !o.sticky && ui._popClosedAt !== e.timeStamp) close(); });   // a click outside an open picker/menu only closes that popup
   layer().append(bd);
   const api = { el: box, body, close, bd }; modalStack.push(api);
   setTimeout(() => { const f = box.querySelector('[autofocus],input:not([type=checkbox]),select,button.p'); if (f && !RC.isTouch()) f.focus(); }, 30);
@@ -132,7 +133,7 @@ ui.colorPicker = function (anchor, color, onChange) {
   const native = h('input', { type: 'color', value: RC.color.hex(color || '#2962FF'), oninput: () => { const p = RC.color.parse(native.value); cur = { r: p.r, g: p.g, b: p.b, a: cur.a }; emit(); }, title: 'Custom color' });
   const sl = h('input', { type: 'range', min: 0, max: 100, value: Math.round(cur.a * 100), oninput: () => { cur.a = sl.value / 100; emit(); } }), slv = h('span', { class: 'muted' }, Math.round(cur.a * 100) + '%');
   const prev = h('span', { class: 'cpp', style: { background: RC.color.rgba(cur) } });
-  el.append(grid, recent.length ? h('div', { class: 'mhd' }, 'Recent') : null, recent.length ? rec : null, h('div', { class: 'row' }, prev, hex, native), h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Opacity'), sl, slv));
+  el.append(...[grid, recent.length ? h('div', { class: 'mhd' }, 'Recent') : null, recent.length ? rec : null, h('div', { class: 'row' }, prev, hex, native), h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Opacity'), sl, slv)].filter(Boolean));
   place(el, anchor); openMenus.push(el);
   return el;
 };

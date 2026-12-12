@@ -129,6 +129,7 @@ P._timeTicks = function () {
 /* ---------------- main draw ---------------- */
 P.draw = function () {
   if (!this.W) return;
+  this._vpAxis = [];
   if (this.layoutDirty || !this.font) this.layout();
   const cx = this.cx, dpr = this.dpr, st = this.style, W = this.W, H = this.H, pw = this.pw;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
@@ -332,6 +333,7 @@ P._ownScale = function (ind, pane, v) {
 };
 P._drawIndBack = function (ind, pane, v) {
   const r = ind.res, cx = this.cx;
+  if (r.$vp && this._drawVP) for (const vp of r.$vp) this._drawVP(vp, pane, v, 'back');
   if (r.$bg) { const w = Math.max(1, this.sp); for (let i = v.i0; i <= v.i1; i++) { const c = r.$bg[i]; if (!c) continue; cx.fillStyle = c; cx.fillRect(this.xOf(i) - w / 2, pane.top, w, pane.height); } }
   if (r.$poly) for (const q of r.$poly) { cx.beginPath(); q.pts.forEach((p, k) => { const x = this.xOf(p[0]), y = pane.y(p[1]); if (k) cx.lineTo(x, y); else cx.moveTo(x, y); }); cx.closePath(); cx.fillStyle = q.bg; cx.fill(); }
   if (r.$bx) for (const q of r.$bx) {
@@ -415,7 +417,7 @@ P._drawInd = function (ind, pane, v) {
     stroke(); dash(cx);
     if (area && apts.length) this._areaFill(apts, basY, s.c);
   }
-  if (r.$vp) for (const vp of r.$vp) this._drawVP(vp, pane, v);
+  if (r.$vp) for (const vp of r.$vp) this._drawVP(vp, pane, v, 'front');
   if (r.$ln) for (const q of r.$ln) {
     let x1 = this.xOf(q.i1), x2 = this.xOf(q.i2), y1 = pane.y(q.p1), y2 = pane.y(q.p2);
     if (q.ext) { const dx = x2 - x1, dy = y2 - y1, L = 1e5; if (q.ext === 'r' || q.ext === 'b') { if (dx || dy) { const k = L / Math.hypot(dx, dy); x2 += dx * k; y2 += dy * k; } } if (q.ext === 'l' || q.ext === 'b') { if (dx || dy) { const k = L / Math.hypot(dx, dy); x1 -= dx * k; y1 -= dy * k; } } }
@@ -428,23 +430,6 @@ P._drawInd = function (ind, pane, v) {
 P._areaFill = function (pts, by, col) {
   const cx = this.cx; cx.beginPath(); pts.forEach((p, k) => (k ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]))); cx.lineTo(pts[pts.length - 1][0], by); cx.lineTo(pts[0][0], by); cx.closePath();
   cx.fillStyle = CA(col, Math.min(0.25, RC.color.alpha(col) * 0.25)); cx.fill();
-};
-P._drawVP = function (vp, pane, v) {
-  const cx = this.cx, p = vp.st || {}, rows = vp.rows, max = Math.max(...rows.map(q => q.up + q.dn)) || 1;
-  let x0, wmax, right;
-  if (vp.mode === 'vis') { wmax = this.pw * (p.w || 30) / 100; right = (p.side || 'Right') === 'Right'; x0 = right ? this.pw : 0; }
-  else { const xa = this.xOf(vp.i0 - 0.5), xb = this.xOf(vp.i1 + 0.5); if (xb < 0 || xa > this.pw) return; wmax = (xb - xa) * (p.w || 70) / 100; right = (p.side || 'Left') === 'Right'; x0 = right ? xb : xa; }
-  rows.forEach((q, k) => {
-    const y1 = pane.y(q.hi), y2 = pane.y(q.lo), h = Math.max(1, Math.abs(y2 - y1) - 1), y = Math.min(y1, y2) + 0.5, inVA = k >= vp.vaA && k <= vp.vaB;
-    const wu = wmax * q.up / max, wd = wmax * q.dn / max;
-    cx.fillStyle = inVA ? p.vau || 'rgba(8,153,129,0.75)' : p.upc || 'rgba(8,153,129,0.45)';
-    cx.fillRect(right ? x0 - wu : x0, y, wu, h);
-    cx.fillStyle = inVA ? p.vad || 'rgba(242,54,69,0.75)' : p.dnc || 'rgba(242,54,69,0.45)';
-    cx.fillRect(right ? x0 - wu - wd : x0 + wu, y, wd, h);
-  });
-  const yP = pane.y(vp.poc); cx.strokeStyle = p.pocc || '#FF9800'; cx.lineWidth = 1.5;
-  cx.beginPath(); cx.moveTo(vp.mode === 'vis' ? 0 : this.xOf(vp.i0 - 0.5), yP); cx.lineTo(vp.mode === 'vis' ? this.pw : this.xOf(vp.i1 + 0.5), yP); cx.stroke();
-  if (p.vav !== false) { cx.strokeStyle = CA(p.pocc || '#FF9800', 0.45); dash(cx, 'dashed'); cx.lineWidth = 1; for (const pr of [vp.vah, vp.val]) { const y = pane.y(pr); cx.beginPath(); cx.moveTo(vp.mode === 'vis' ? 0 : this.xOf(vp.i0 - 0.5), y); cx.lineTo(vp.mode === 'vis' ? this.pw : this.xOf(vp.i1 + 0.5), y); cx.stroke(); } dash(cx); }
 };
 const SZ = { s: 6, m: 9, l: 13 };
 P._drawMarks = function (mk, pane, v, overlay) {
@@ -537,6 +522,7 @@ P._drawPriceAxis = function (v) {
     Q.push({ pane: m, y, txt: m.mode === 'pct' ? RC.fmt.pct(m.tf(lastC)) : RC.fmt.price(lastC, prec), bg: col, fg: RC.color.ink(col), sub, main: true });
   }
   void prev;
+  if (this._vpAxis) for (const q of this._vpAxis) if (q.y >= q.pane.top && q.y <= q.pane.top + q.pane.height) Q.push(q);
   this._flushLabels(Q);
 };
 /** draw price-axis labels per pane, nudged so they never overlap (like TradingView) */
@@ -639,7 +625,7 @@ P._buildLegend = function () {
       const vals = []; const row = h('div', { class: 'lgi' + (ind.ic.vis ? '' : ' off') + (ind.err ? ' err' : '') + (this.selInd === ind.uid ? ' sel' : '') });
       const name = h('span', { class: 'lgn', title: def.name + (ind.err ? ' — ' + ind.err : ''), onclick: e => { e.stopPropagation(); this.selInd = this.selInd === ind.uid ? null : ind.uid; this._lsig = null; this.render(); } }, (ind.res && ind.res.$title) || def.short, inpTxt ? h('span', { class: 'lgp' }, ' ' + inpTxt) : null);
       row.append(name);
-      if (st.indValues !== false) for (const pl of def.pl) { const s = this.indStyle(ind, pl); if (!s.v || pl.nolegend) continue; const el = h('b'); vals.push({ pl, el }); row.append(el); }
+      if (st.indValues !== false) for (const pl of def.pl) { const s = this.indStyle(ind, pl); if (!s.v || pl.nolegend || (ind.res && ind.res.$show && ind.res.$show[pl.id] === false)) continue; const el = h('b'); vals.push({ pl, el }); row.append(el); }
       const btn = (t, tip, f) => h('button', { title: tip, onclick: e => { e.stopPropagation(); f(e); } }, t);
       row.append(h('span', { class: 'lgb' },
         btn(ind.ic.vis ? '👁' : '◌', ind.ic.vis ? 'Hide' : 'Show', () => this.updateIndicator(ind.uid, { vis: !ind.ic.vis })),

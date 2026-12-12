@@ -2,7 +2,7 @@
 (function (RC) {
 'use strict';
 const h = RC.h, ui = RC.ui, IV = RC.IV;
-const APPV = RC.APPV = '2026.12.12.3';
+const APPV = RC.APPV = '2026.12.12.4';
 
 /* =================== settings =================== */
 const S = RC.S = RC.merge(RC.settingsDefaults(), RC.store.get('settings', {}) || {});
@@ -16,14 +16,28 @@ RC.fmt.sep = !!S.sepThousands;
 /* =================== workspace =================== */
 const DEF_CHART = (sym, iv) => ({ symbol: sym || 'BYBIT:BTCUSDT', iv: iv || '60', type: 'candles', inds: [{ uid: RC.uid(), id: 'vol', inp: {}, st: {}, vis: true, pane: 'main' }], panes: [{ id: 'main', h: 3 }] });
 function defaultWS() {
-  const t1 = { id: RC.uid(), name: 'Bitcoin', layout: '1', sync: { sym: false, iv: false, cross: true, time: false }, act: 0, charts: [DEF_CHART('BYBIT:BTCUSDT', '60')] };
-  const g = DEF_CHART('OKX:XAUUSDT.P', '15'); g.inds.push({ uid: RC.uid(), id: 'ema', inp: { len: 50 }, st: {}, vis: true, pane: 'main' }, { uid: RC.uid(), id: 'ema', inp: { len: 200 }, st: { pl: { ma: { c: '#FF9800' } } }, vis: true, pane: 'main' });
+  const VPI = () => ({ uid: RC.uid(), id: 'vrvp', inp: {}, st: {}, vis: true, pane: 'main' });
+  const b = DEF_CHART('BYBIT:BTCUSDT', '60'); b.inds.push(VPI());
+  const t1 = { id: RC.uid(), name: 'Bitcoin', layout: '1', sync: { sym: false, iv: false, cross: true, time: false }, act: 0, charts: [b] };
+  const g = DEF_CHART('OKX:XAUUSDT.P', '15'); g.inds.push({ uid: RC.uid(), id: 'ema', inp: { len: 50 }, st: {}, vis: true, pane: 'main' }, { uid: RC.uid(), id: 'ema', inp: { len: 200 }, st: { pl: { ma: { c: '#FF9800' } } }, vis: true, pane: 'main' }, VPI());
   const t2 = { id: RC.uid(), name: 'Gold', layout: '1', sync: { sym: false, iv: false, cross: true, time: false }, act: 0, charts: [g] };
   const t3 = { id: RC.uid(), name: 'Markets', layout: '4', sync: { sym: false, iv: true, cross: true, time: false }, act: 0, charts: [DEF_CHART('YF:^GSPC', '1D'), DEF_CHART('YF:EURUSD=X', '1D'), DEF_CHART('YF:DX-Y.NYB', '1D'), DEF_CHART('YF:GC=F', '1D')] };
   return { v: 1, active: t1.id, tabs: [t1, t2, t3] };
 }
 let ws = RC.store.get('ws', null);
-if (!ws || !ws.tabs || !ws.tabs.length) ws = defaultWS();
+const freshWS = !ws || !ws.tabs || !ws.tabs.length;
+if (freshWS) ws = defaultWS();
+const VP_IDS = ['vrvp', 'svp', 'aavp'];
+let vpAdded = false;
+if (freshWS) RC.store.set('mig.vp1', true);
+else if (!RC.store.get('mig.vp1', false)) {
+  for (const t of ws.tabs) {
+    const cfg = t.charts && t.charts[Math.min(t.act || 0, t.charts.length - 1)]; if (!cfg) continue;
+    cfg.inds = cfg.inds || []; if (cfg.inds.some(i => VP_IDS.includes(i.id))) continue;
+    cfg.inds.push({ uid: RC.uid(), id: 'vrvp', inp: {}, st: {}, vis: true, pane: 'main' }); vpAdded = true;
+  }
+  RC.store.set('mig.vp1', true); RC.store.set('ws', ws);
+}
 app.ws = ws;
 app.saveWS = RC.debounce(() => { const tab = app.tab(); if (tab) tab.charts = app.charts.map(c => c.cfg); RC.store.set('ws', ws); }, 500);
 app.tab = () => ws.tabs.find(t => t.id === ws.active) || ws.tabs[0];
@@ -140,6 +154,7 @@ function buildToolbar() {
   tb.ivMore = tbtn('down', null, 'All intervals', e => intervalMenu(e.currentTarget));
   tb.type = h('button', { class: 'tb', title: 'Chart type', onclick: e => typeMenu(e.currentTarget) });
   tb.ind = tbtn('fx', 'Indicators', 'Indicators, metrics and strategies ( / )', () => RC.dlg.indicators(app.active));
+  tb.vp = tbtn('vprofile', 'Profile', 'Volume profile', e => vpMenu(e.currentTarget));
   tb.alert = tbtn('alarm', 'Alert', 'Create alert (Alt+A)', () => RC.dlg.alert(app.active));
   tb.replay = tbtn('replay', 'Replay', 'Bar Replay', () => toggleReplay());
   tb.undo = tbtn('undo', null, 'Undo (Ctrl+Z)', () => app.undo()); tb.redo = tbtn('redo', null, 'Redo (Ctrl+Y)', () => app.redo());
@@ -148,7 +163,7 @@ function buildToolbar() {
   tb.full = tbtn('full', null, 'Fullscreen (Shift+F)', () => toggleFull());
   tb.set = tbtn('gear', null, 'Chart settings', () => RC.dlg.settings());
   tb.more = tbtn('more', null, 'More', e => moreMenu(e.currentTarget), 'mobi');
-  bar.append(tb.sym, tb.cmp, h('i', { class: 'vsep' }), tb.ivs, tb.ivMore, h('i', { class: 'vsep' }), tb.type, h('i', { class: 'vsep' }), tb.ind, tb.alert, tb.replay, h('i', { class: 'vsep dsk' }), tb.undo, tb.redo, h('div', { class: 'sp' }), tb.layout, tb.shot, tb.full, tb.set, tb.more);
+  bar.append(tb.sym, tb.cmp, h('i', { class: 'vsep' }), tb.ivs, tb.ivMore, h('i', { class: 'vsep' }), tb.type, h('i', { class: 'vsep' }), tb.ind, tb.vp, tb.alert, tb.replay, h('i', { class: 'vsep dsk' }), tb.undo, tb.redo, h('div', { class: 'sp' }), tb.layout, tb.shot, tb.full, tb.set, tb.more);
   for (const k of ['undo', 'redo', 'layout', 'shot', 'full', 'cmp', 'ind', 'alert', 'replay', 'set']) tb[k].classList.add('dsk');
 }
 function refreshToolbar() {
@@ -160,7 +175,24 @@ function refreshToolbar() {
   favs.sort((a, b) => IV.cmp(a, b)).forEach(iv => tb.ivs.append(h('button', { class: 'tb iv' + (iv === c.cfg.iv ? ' on' : ''), title: IV.long(iv), onclick: () => c.setInterval(iv) }, IV.label(iv))));
   tb.type.innerHTML = ''; tb.type.append(ui.ico(ui.TYPE_ICON[c.cfg.type] || 'candles'), h('span', { class: 'tl tlt' }, (RC.CHART_TYPES.find(t => t.id === c.cfg.type) || {}).name || ''));
   tb.replay.classList.toggle('on', !!(c.replay || c.selectingReplay));
+  tb.vp.classList.toggle('on', c.inds.some(i => VP_IDS.includes(i.def.id)));
 }
+function vpMenu(anchor) {
+  const c = app.active; if (!c) return;
+  const has = id => c.inds.find(i => i.def.id === id), any = () => has('vrvp') || has('svp') || has('aavp');
+  const tog = id => { const x = has(id); if (x) c.removeIndicator(x.uid); else c.addIndicator(id); refreshToolbar(); };
+  ui.menu(anchor, [
+    { head: 'Volume profile' },
+    { label: 'Visible range (VPVR)', checked: !!has('vrvp'), on: () => tog('vrvp') },
+    { label: 'Session (daily, with naked POCs)', checked: !!has('svp'), on: () => tog('svp') },
+    { label: 'Auto anchored', checked: !!has('aavp'), on: () => tog('aavp') },
+    { sep: 1 },
+    { label: 'Fixed range: draw on chart', icon: 'vprofile', on: () => app.setTool('fixedvp') },
+    { label: 'Anchored: click a starting bar', icon: 'vprofile', on: () => app.setTool('anchoredvp') },
+    { sep: 1 },
+    { label: 'Profile settings…', icon: 'gear', disabled: !any(), on: () => RC.dlg.indSettings(c, any()) }]);
+}
+app.vpMenu = vpMenu;
 function intervalMenu(anchor) {
   const c = app.active, items = [];
   for (const [g, list] of IV.groups) {
@@ -380,6 +412,7 @@ function buildBottom() {
 function refreshBottom() { const c = app.active; if (!c) return; for (const b of RC.$$('#bottombar .sc')) { const k = b.dataset.k, m = c.main; b.classList.toggle('on', k === 'auto' ? m.auto : m.mode === k); } }
 function tzMenu(anchor) { ui.menu(anchor, [['local', 'Local · ' + RC.tz.label(RC.tz.local)], ['exchange', 'Exchange'], ['UTC', 'UTC']].concat(RC.tz.list.filter(z => z !== 'UTC').map(z => [z, RC.tz.label(z)])).map(([v, l]) => ({ label: l, checked: S.tz === v, on: () => { S.tz = v; app.applySettings(); for (const c of app.charts) { c._rebuild(); c.recalc(true); c.render(true); } } })), { search: true, cls: 'tall' }); }
 app.on('active', refreshBottom); app.on('symbol', refreshBottom);
+app.on('inds', () => refreshToolbar());
 
 /* =================== keyboard =================== */
 function typing(e) { const t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable); }
@@ -465,6 +498,7 @@ app.boot = function () {
     const nb = (icon, label, on, p) => { const b = h('button', { onclick: on, data: p ? { p } : null }, ui.ico(icon), h('span', null, label)); return b; };
     mnav.append(nb('candles', 'Chart', () => RC.panels.toggle(null, false)), nb('list', 'Watchlist', () => RC.panels.toggle('watchlist'), 'watchlist'), nb('fx', 'Indicators', () => RC.dlg.indicators(app.active)),
       nb('alarm', 'Alerts', () => RC.panels.toggle('alerts'), 'alerts'), nb('menu', 'More', e => ui.menu(e.currentTarget, [
+        { label: 'Volume profile', icon: 'vprofile', on: () => vpMenu({ x: 8, y: innerHeight - 80 }) },
         { label: 'Hotlist', icon: 'fire', on: () => RC.panels.toggle('hot', true) }, { label: 'Economic calendar', icon: 'calendar', on: () => RC.panels.toggle('calendar', true) },
         { label: 'Object tree', icon: 'tree', on: () => RC.panels.toggle('tree', true) }, { label: 'Data window', icon: 'data', on: () => RC.panels.toggle('dataw', true) },
         { sep: 1 }, { label: 'Layout & sync', icon: 'grid', on: () => layoutMenu({ x: 8, y: innerHeight - 80 }) }, { label: 'Layouts', icon: 'folder', on: () => RC.dlg.layouts() },
@@ -478,6 +512,7 @@ app.boot = function () {
   setInterval(netStatus, 2000); window.addEventListener('online', netStatus); window.addEventListener('offline', netStatus);
   window.addEventListener('beforeunload', () => { const t = app.tab(); if (t) t.charts = app.charts.map(c => c.cfg); RC.store.set('ws', ws); RC.store.set('settings', S); });
   if (RC.alerts) RC.alerts.init();
+  if (vpAdded) setTimeout(() => ui.toast(h('span', null, 'Volume Profile is on your charts. Use the ', h('b', null, 'Profile'), ' button to switch types, open settings or remove it.'), 'info', 9000), RC.intro && RC.intro.should(S) ? 5600 : 1500);
   if (RC.intro && RC.intro.should(S)) RC.intro.play();
   if (!RC.store.get('welcomed', false)) setTimeout(() => { if (!ui.hasModal()) { RC.store.set('welcomed', true); RC.dlg.welcome(); } }, RC.intro && RC.intro.should(S) ? 5200 : 600);
 };

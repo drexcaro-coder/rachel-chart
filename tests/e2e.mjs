@@ -74,12 +74,13 @@ async function desktop(browser) {
   await step('undo / redo', async () => { const a = await page.evaluate(() => RC.app.active.dm.list.length); await page.keyboard.press('Control+z'); const b = await page.evaluate(() => RC.app.active.dm.list.length); await page.keyboard.press('Control+y'); const c = await page.evaluate(() => RC.app.active.dm.list.length); if (!(b === a - 1 && c === a)) throw new Error([a, b, c].join(',')); });
   await step('every drawing tool renders', async () => {
     const r = await page.evaluate(() => {
-      const c = RC.app.active, bad = [], n = c.bars.length; c.dm.removeAll();
+      const c = RC.app.active, bad = [], n = c.bars.length, ow = console.warn; c.dm.removeAll();
+      console.warn = (...a) => { if (/^\[RC\] draw/.test(String(a[0]))) bad.push(a.map(String).join(' ').slice(0, 160)); ow.apply(console, a); };
       for (const id of RC.TOOL_ORDER) {
         const T = RC.TOOLS[id], k = Math.min(+T.n || 2, 8), pts = []; for (let j = 0; j < Math.max(1, k); j++) { const i = n - 60 + j * 8, b = c.bars[Math.max(0, i)]; pts.push({ t: c.i2t(i), p: j % 2 ? b.h * 1.002 : b.l * 0.998 }); }
         try { const d = c.dm.make(id, pts, 'main'); if (T.text) d.text = 'Note'; if (T.n === 1 && T.place) T.place(d, c); c.dm.add(d); c.draw(); } catch (e) { bad.push(id + ': ' + e.message); }
       }
-      return { bad, count: c.dm.list.length };
+      console.warn = ow; return { bad, count: c.dm.list.length };
     });
     if (r.bad.length) throw new Error(r.bad.join(' | ')); await page.screenshot({ path: join(shots, 'd09-all-tools.png') }); await page.evaluate(() => RC.app.active.dm.removeAll());
   });
@@ -144,6 +145,43 @@ async function desktop(browser) {
   await step('go to date + range buttons', async () => { await page.locator('#bottombar .bb', { hasText: /^5D$/ }).click(); await page.waitForFunction(() => RC.app.active.cfg.iv === '5', null, { timeout: 8000 }); await sleep(800); await page.screenshot({ path: join(shots, 'd23-range-5d.png') }); });
   await step('layouts save + open', async () => { await page.evaluate(() => { RC.store.set('layouts', [{ id: 'x', name: 'Saved', at: Date.now(), tab: RC.clone(RC.app.tab()) }]); RC.dlg.layouts(); }); await page.waitForSelector('.modal .lrow'); await page.locator('.modal .lrow .btn.p').first().click(); await sleep(400); const n = await page.evaluate(() => RC.app.ws.tabs.length); if (n < 5) throw new Error('tabs ' + n); });
   await step('chart context menu', async () => { const box = await page.locator('.cell.shown .ov').boundingBox(); await page.mouse.click(box.x + 300, box.y + 200, { button: 'right' }); await page.waitForSelector('.menu'); await page.screenshot({ path: join(shots, 'd24-context.png') }); await page.keyboard.press('Escape'); });
+  await step('color picker opens above the settings dialog and keeps it open', async () => {
+    await page.evaluate(() => { const c = RC.app.active; const ind = c.inds.find(i => i.def.id === 'rsi') || c.addIndicator('rsi'); RC.dlg.indSettings(c, ind); });
+    await page.waitForSelector('.isdlg'); await page.locator('.isdlg .tabsbar button', { hasText: 'Style' }).click();
+    await page.locator('.isdlg .cbtn').first().click();
+    const pick = page.locator('.cpk'); await pick.waitFor({ state: 'visible', timeout: 3000 });
+    const top = await page.evaluate(() => { const r = document.querySelector('.cpk').getBoundingClientRect(), el = document.elementFromPoint(r.left + r.width / 2, r.top + 12); return !!(el && el.closest('.cpk')); });
+    if (!top) throw new Error('color picker is covered by the dialog');
+    const stray = await page.evaluate(() => /null/.test(document.querySelector('.cpk').textContent)); if (stray) throw new Error('picker shows stray "null" text');
+    await sleep(300); await page.screenshot({ path: join(shots, 'd25-color-picker.png') });
+    await page.locator('.cpk .sw').nth(15).click();
+    const col = await page.evaluate(() => { const c = RC.app.active, ind = c.inds.find(i => i.def.id === 'rsi'); return ((ind.ic.st.pl || {}).rsi || {}).c; });
+    if (!col || col.toLowerCase() !== '#00bcd4') throw new Error('expected RSI color #00bcd4, got ' + col);
+    const box = await page.locator('.isdlg').boundingBox(); await page.mouse.click(box.x + 20, box.y + box.height - 20);
+    if (await page.locator('.cpk').count()) throw new Error('picker stayed open after clicking elsewhere');
+    if (!(await page.locator('.isdlg').count())) throw new Error('dialog closed while picking a color');
+    await page.locator('.cbtn').first().click(); await page.locator('.cpk').waitFor({ state: 'visible' });
+    await page.mouse.click(5, 450);
+    if (!(await page.locator('.isdlg').count())) throw new Error('clicking outside an open picker closed the whole dialog');
+    await page.locator('.isdlg .btn.p').click();
+  });
+  await step('volume profile: Profile button, VPVR, session and fixed range', async () => {
+    await page.evaluate(async () => { const c = RC.app.active; for (const i of c.inds.slice()) c.removeIndicator(i.uid); c.dm.removeAll(); await c.setSymbol('BYBIT:BTCUSDT'); c.setInterval('60'); });
+    await chartReady(page, 100);
+    await page.locator('.tb', { hasText: 'Profile' }).click(); await page.locator('.menu .mi', { hasText: 'Visible range' }).click();
+    await page.waitForFunction(() => { const i = RC.app.active.inds.find(x => x.def.id === 'vrvp'); return i && i.res && i.res.$vp && i.res.$vp[0].ltf === '5'; }, null, { timeout: 15000 });
+    const r = await page.evaluate(() => { const c = RC.app.active, P = c.inds.find(x => x.def.id === 'vrvp').res.$vp[0]; c.render(true); c.draw(); return { rows: P.n, poc: P.pocP, lo: P.lo, hi: P.lo + P.n * P.step, axis: c._vpAxis.length, on: document.querySelector('.tb.on .ic') !== null }; });
+    if (r.rows !== 24 || !(r.poc > r.lo && r.poc < r.hi) || r.axis !== 3) throw new Error('VPVR ' + JSON.stringify(r));
+    await sleep(400); await page.screenshot({ path: join(shots, 'd26-vpvr.png') });
+    await page.locator('.tb', { hasText: 'Profile' }).click(); await page.locator('.menu .mi', { hasText: 'Session' }).click();
+    await page.waitForFunction(() => { const i = RC.app.active.inds.find(x => x.def.id === 'svp'); return i && i.res && i.res.$vp && i.res.$vp.length >= 10; }, null, { timeout: 10000 });
+    const box = await page.locator('.cell.shown .ov').boundingBox();
+    await page.locator('.tb', { hasText: 'Profile' }).click(); await page.locator('.menu .mi', { hasText: 'Fixed range' }).click();
+    await page.mouse.click(box.x + box.width * 0.30, box.y + box.height * 0.4); await page.mouse.click(box.x + box.width * 0.55, box.y + box.height * 0.6);
+    const n = await page.evaluate(() => RC.app.active.dm.list.filter(d => d.tool === 'fixedvp').length); if (n !== 1) throw new Error('fixed range profiles: ' + n);
+    await sleep(500); await page.screenshot({ path: join(shots, 'd27-vp-session-fixed.png') });
+    await page.evaluate(() => { const c = RC.app.active; c.dm.removeAll(); for (const i of c.inds.slice()) if (i.def.id === 'svp') c.removeIndicator(i.uid); });
+  });
   await step('persistence across reload', async () => { await page.evaluate(() => { RC.app.active.dm.add(RC.app.active.dm.make('hline', [{ t: RC.app.active.bars.at(-1).t, p: RC.app.active.bars.at(-1).c }], 'main')); RC.S.intro = 'never'; RC.app.saveSettings(); }); await sleep(800); await page.reload(); await chartReady(page, 50); const r = await page.evaluate(() => ({ tabs: RC.app.ws.tabs.length, draw: RC.app.active.dm.list.length, sym: RC.app.active.sym.key })); if (r.tabs < 5 || r.draw < 1) throw new Error(JSON.stringify(r)); });
   await step('manual price scale resets to auto on symbol and interval change', async () => {
     const r = await page.evaluate(async () => {

@@ -238,23 +238,6 @@ RC.volProfile = function (d, i0, i1, rows, vaPct) {
   const R = []; for (let r = 0; r < n; r++) R.push({ lo: lo + r * step, hi: lo + (r + 1) * step, up: up[r], dn: dn[r] });
   return { i0, i1, rows: R, poc: lo + (poc + 0.5) * step, vah: lo + (b + 1) * step, val: lo + a * step, pocRow: poc, vaA: a, vaB: b, tot };
 };
-const VPIN = [['rows', 'Row size (rows)', 'i', 24, { min: 4, max: 500 }], ['va', 'Value area volume (%)', 'i', 70, { min: 1, max: 100 }], ['w', 'Width (% of the box)', 'i', 30, { min: 5, max: 100 }], ['side', 'Placement', 'sel', 'Right', ['Right', 'Left']], ['upc', 'Up volume', 'c', 'rgba(8,153,129,0.45)'], ['dnc', 'Down volume', 'c', 'rgba(242,54,69,0.45)'], ['vau', 'Value area up', 'c', 'rgba(8,153,129,0.75)'], ['vad', 'Value area down', 'c', 'rgba(242,54,69,0.75)'], ['pocc', 'POC', 'c', '#FF9800'], ['vav', 'Value area lines', 'b', true]];
-reg({
-  id: 'vrvp', name: 'Volume Profile Visible Range', short: 'VPVR', cat: 'Profiles', ov: true, dyn: 'visible', inp: VPIN, pl: [],
-  calc(d, p, x) { const v = (x && x.vis) || { i0: Math.max(0, d.n - 150), i1: d.n - 1 }, vp = RC.volProfile(d, Math.floor(v.i0), Math.ceil(v.i1), p.rows, p.va); if (!vp) return {}; vp.mode = 'vis'; vp.st = p; return { $vp: [vp] }; }
-});
-reg({
-  id: 'svp', name: 'Session Volume Profile', short: 'SVP', cat: 'Profiles', ov: true,
-  inp: [['per', 'Period', 'sel', 'Session', ['Session', 'Week', 'Month']]].concat(VPIN.map(a => (a[0] === 'w' ? ['w', 'Width (% of the period)', 'i', 70, { min: 5, max: 100 }] : a[0] === 'side' ? ['side', 'Placement', 'sel', 'Left', ['Left', 'Right']] : a[0] === 'rows' ? ['rows', 'Row size (rows)', 'i', 24, { min: 4, max: 200 }] : a))),
-  pl: [],
-  calc(d, p) {
-    const per = { Session: 'D', Week: 'W', Month: 'M' }[p.per] || 'D', P = ta.periods(d, per, d.tz).slice(-60), $vp = [];
-    for (const q of P) { const vp = RC.volProfile(d, q.i0, q.i1, p.rows, p.va); if (vp) { vp.mode = 'per'; vp.st = p; $vp.push(vp); } }
-    return { $vp };
-  }
-});
-
-/* ---------- ratings & tables ---------- */
 reg({
   id: 'techratings', name: 'Technical Ratings', short: 'Tech Ratings', cat: 'Oscillators', range: [-1, 1],
   inp: [['src', 'Ratings based on', 'sel', 'All', ['All', 'MAs', 'Oscillators']], ['sb', 'Show summary', 'b', true]],

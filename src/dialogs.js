@@ -166,7 +166,7 @@ dlg.indSettings = function (c, ind) {
 };
 
 /* =================== drawing settings =================== */
-const PROPN = { c: 'Line', w: 'Width', ls: 'Style', fill: 'Background', extL: 'Extend left', extR: 'Extend right', arrL: 'Left arrow', arrR: 'Right arrow', stats: 'Show stats', showPrice: 'Price label', rev: 'Reverse', prices: 'Prices', lvLabels: 'Levels', bgFill: 'Background fill', labelPos: 'Labels position', mid: 'Middle line', dev: 'Deviation', bands: 'Bands', grid: 'Grid', labels: 'Labels', angles: 'Angles', rows: 'Rows', va: 'Value area %', wp: 'Width %', account: 'Account size', risk: 'Risk', riskMode: 'Risk in', lot: 'Lot size', qp: 'Qty decimals', pf: 'Profit background', lf: 'Stop background', tc: 'Text color', ts: 'Font size', bd: 'Bold', it: 'Italic', bg: 'Text background', border: 'Text border', glyph: 'Icon', mode: 'Mode' };
+const PROPN = { c: 'Line', w: 'Width', ls: 'Style', fill: 'Background', extL: 'Extend left', extR: 'Extend right', arrL: 'Left arrow', arrR: 'Right arrow', stats: 'Show stats', showPrice: 'Price label', rev: 'Reverse', prices: 'Prices', lvLabels: 'Levels', bgFill: 'Background fill', labelPos: 'Labels position', mid: 'Middle line', dev: 'Deviation', bands: 'Bands', grid: 'Grid', labels: 'Labels', angles: 'Angles', rows: 'Rows', va: 'Value area %', wp: 'Width %', account: 'Account size', risk: 'Risk', riskMode: 'Risk in', lot: 'Lot size', qp: 'Qty decimals', pf: 'Profit background', lf: 'Stop background', tc: 'Text color', ts: 'Font size', bd: 'Bold', it: 'Italic', bg: 'Text background', border: 'Text border', glyph: 'Icon', mode: 'Mode', vmode: 'Volume', vals: 'Volume values', wp: 'Width %' };
 dlg.drawSettings = function (c, d) {
   if (!d) return; const t = RC.TOOLS[d.tool], snap = RC.clone(d), props = t.props || [];
   const up = patch => c.dm.update(d.id, patch, true);
@@ -183,6 +183,7 @@ dlg.drawSettings = function (c, d) {
       else if (k === 'glyph') { ctrl = h('div', { class: 'emojis' }, RC.EMOJIS.map(e => h('button', { class: 'emo' + (e === v ? ' on' : ''), onclick: () => { set(e); RC.$$('.emo', ctrl).forEach(b => b.classList.toggle('on', b.textContent === e)); } }, e))); }
       else if (['dev', 'rows', 'va', 'wp', 'account', 'risk', 'lot', 'qp', 'ts'].includes(k)) ctrl = ui.num(v, set, { step: k === 'dev' || k === 'risk' ? 0.1 : 1 });
       else if (k === 'mode') ctrl = ui.sel(v || 'bars', [['bars', 'Bars'], ['line', 'Line']], set);
+      else if (k === 'vmode') ctrl = ui.sel(v || 'Up/Down', ['Up/Down', 'Total', 'Delta'], set);
       else ctrl = ui.chk(v, set);
       box.append(h('span', { class: 'fl' }, PROPN[k] || k), ctrl);
     }
