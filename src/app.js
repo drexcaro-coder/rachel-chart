@@ -2,7 +2,7 @@
 (function (RC) {
 'use strict';
 const h = RC.h, ui = RC.ui, IV = RC.IV;
-const APPV = RC.APPV = '2026.12.12.4';
+const APPV = RC.APPV = '2026.12.12.5';
 
 /* =================== settings =================== */
 const S = RC.S = RC.merge(RC.settingsDefaults(), RC.store.get('settings', {}) || {});
@@ -37,6 +37,10 @@ else if (!RC.store.get('mig.vp1', false)) {
     cfg.inds.push({ uid: RC.uid(), id: 'vrvp', inp: {}, st: {}, vis: true, pane: 'main' }); vpAdded = true;
   }
   RC.store.set('mig.vp1', true); RC.store.set('ws', ws);
+}
+if (!RC.store.get('mig.auto1', false)) {   // older versions could save a stretched manual price scale; start everyone on auto-fit
+  for (const t of ws.tabs) for (const cfg of t.charts || []) for (const pn of cfg.panes || []) { delete pn.auto; delete pn.lo; delete pn.hi; }
+  RC.store.set('mig.auto1', true); RC.store.set('ws', ws);
 }
 app.ws = ws;
 app.saveWS = RC.debounce(() => { const tab = app.tab(); if (tab) tab.charts = app.charts.map(c => c.cfg); RC.store.set('ws', ws); }, 500);

@@ -183,6 +183,15 @@ async function desktop(browser) {
     await page.evaluate(() => { const c = RC.app.active; c.dm.removeAll(); for (const i of c.inds.slice()) if (i.def.id === 'svp') c.removeIndicator(i.uid); });
   });
   await step('persistence across reload', async () => { await page.evaluate(() => { RC.app.active.dm.add(RC.app.active.dm.make('hline', [{ t: RC.app.active.bars.at(-1).t, p: RC.app.active.bars.at(-1).c }], 'main')); RC.S.intro = 'never'; RC.app.saveSettings(); }); await sleep(800); await page.reload(); await chartReady(page, 50); const r = await page.evaluate(() => ({ tabs: RC.app.ws.tabs.length, draw: RC.app.active.dm.list.length, sym: RC.app.active.sym.key })); if (r.tabs < 5 || r.draw < 1) throw new Error(JSON.stringify(r)); });
+  await step('auto-fit button appears on a manual price scale and restores auto', async () => {
+    await page.evaluate(() => { const c = RC.app.active; c.main.auto = false; c.main.lo = -1e5; c.main.hi = 1e6; c._savePanes(); c.render(true); c.draw(); });
+    const btn = page.locator('.cell.shown .autobtn'); if (!(await btn.isVisible())) throw new Error('auto button hidden on a manual scale');
+    await btn.click();
+    const r = await page.evaluate(() => { const c = RC.app.active; c.draw(); return { auto: c.main.auto, saved: JSON.stringify(c.cfg.panes), shown: document.querySelector('.cell.shown .autobtn').classList.contains('on') }; });
+    if (r.auto !== true || /"auto":false/.test(r.saved) || r.shown) throw new Error('expected auto restored and saved, got ' + JSON.stringify(r));
+    await page.evaluate(() => { const c = RC.app.active; c.main.auto = false; c._savePanes(); c.resetView(); });
+    const saved = await page.evaluate(() => JSON.stringify(RC.app.active.cfg.panes)); if (/"auto":false/.test(saved)) throw new Error('reset view did not save auto scale: ' + saved);
+  });
   await step('manual price scale resets to auto on symbol and interval change', async () => {
     const r = await page.evaluate(async () => {
       const c = RC.app.active, wait = ms => new Promise(res => setTimeout(res, ms));
@@ -233,9 +242,26 @@ async function sw(browser) {
   await ctx.close();
 }
 
+async function legacy(browser) {   // a workspace saved by an older version with a stretched manual price scale
+  const ctx = await mkContext(browser, { viewport: { width: 1200, height: 800 } });
+  const page = await ctx.newPage(); watch(page, 'legacy');
+  await step('saved manual price scale from older versions is reset to auto once', async () => {
+    await page.goto(BASE + '?nointro'); await page.waitForFunction(() => window.RC && RC.app && RC.app.active && RC.app.active.bars.length > 50, null, { timeout: 20000 });
+    await page.evaluate(() => { const c = RC.app.active; c.main.auto = false; c.main.lo = -12489; c.main.hi = 109372; c._savePanes(); c.saveView(); localStorage.removeItem('rc.mig.auto1'); });
+    await page.reload(); await page.waitForFunction(() => window.RC && RC.app && RC.app.active && RC.app.active.bars.length > 50, null, { timeout: 20000 });
+    const r = await page.evaluate(() => ({ auto: RC.app.active.main.auto, saved: localStorage.getItem('rc.ws'), mig: localStorage.getItem('rc.mig.auto1') }));
+    if (r.auto !== true || /"auto":false/.test(r.saved) || r.mig !== 'true') throw new Error('expected auto scale after upgrade, got ' + JSON.stringify({ auto: r.auto, mig: r.mig, manualSaved: /"auto":false/.test(r.saved) }));
+    await page.evaluate(() => { const c = RC.app.active; c.main.auto = false; c.main.lo = 1; c.main.hi = 2; c._savePanes(); c.saveView(); });
+    await page.reload(); await page.waitForFunction(() => window.RC && RC.app && RC.app.active && RC.app.active.bars.length > 50, null, { timeout: 20000 });
+    if (await page.evaluate(() => RC.app.active.main.auto) !== false) throw new Error('a manual scale set after the upgrade must be kept');
+  });
+  await ctx.close();
+}
+
 const browser = await chromium.launch({ executablePath: undefined });
 try {
-  if (mode === 'desktop' || mode === 'all') await desktop(browser);
+  if (mode === 'desktop' || mode === 'all') { await desktop(browser); await legacy(browser); }
+  if (mode === 'legacy') await legacy(browser);
   if (mode === 'phone' || mode === 'all') await phone(browser);
   if (mode === 'sw' || mode === 'all') await sw(browser);
 } finally { await browser.close(); server.close(); }

@@ -144,6 +144,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .navbtns button:hover { border-color: var(--accent); }
 .rtbtn { position: absolute; right: calc(var(--axw, 60px) + 10px); bottom: 34px; width: 28px; height: 28px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--border); color: var(--accent); z-index: 4; display: none; font-size: 15px; }
 .rtbtn.on { display: block; }
+.autobtn { position: absolute; bottom: 34px; width: 26px; height: 24px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--accent); color: var(--accent); font-weight: 800; font-size: 12px; z-index: 4; display: none; box-shadow: var(--shadow); }
+.autobtn.on { display: block; }
 .cmsg { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 5; display: none; max-width: min(460px, 86%); padding: 14px 16px; border-radius: 10px; background: color-mix(in srgb, var(--panel2) 94%, transparent); border: 1px solid var(--border); text-align: center; color: var(--muted); box-shadow: var(--shadow); }
 .cmsg.on { display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .cmsg.on.info { pointer-events: none; background: transparent; border-color: transparent; box-shadow: none; }
@@ -3371,8 +3373,9 @@ class Chart extends RC.Emitter {
       h('button', { title: 'Scroll left', onclick: () => this.scrollBars(-Math.round(this.vis().n / 4)) }, '‹'), h('button', { title: 'Scroll right', onclick: () => this.scrollBars(Math.round(this.vis().n / 4)) }, '›'),
       h('button', { title: 'Reset chart', onclick: () => this.resetView() }, '⟲'));
     this.rtBtn = h('button', { class: 'rtbtn', title: 'Scroll to the most recent bar', onclick: () => this.scrollToRealtime() }, '»');
+    this.autoBtn = h('button', { class: 'autobtn', title: 'Auto-fit the price scale', onclick: e => { e.stopPropagation(); this._autoScaleAll(); this.render(true); this.emit('change'); } }, 'A');
     this.paneBtns = h('div', { class: 'panebtns' });
-    host.append(this.cv, this.ov, this.legend, this.paneBtns, this.nav, this.rtBtn, this.msgEl);
+    host.append(this.cv, this.ov, this.legend, this.paneBtns, this.nav, this.rtBtn, this.autoBtn, this.msgEl);
     this.cx = this.cv.getContext('2d'); this.ox = this.ov.getContext('2d');
     this._bindInput();
   }
@@ -3490,7 +3493,7 @@ class Chart extends RC.Emitter {
   xOf(i) { return this.pw - (this.ri - i) * this.sp; }
   iOf(x) { return this.ri - (this.pw - x) / this.sp; }
   vis() { const i0 = Math.max(0, Math.floor(this.iOf(0))), i1 = Math.min(this.bars.length - 1, Math.ceil(this.iOf(this.pw))); return { i0, i1, n: Math.max(0, i1 - i0 + 1), f0: this.iOf(0), f1: this.iOf(this.pw) }; }
-  fitView() { const n = this.bars.length; this.sp = RC.clamp(this.sp || 7, 2, 30); const m = (this.style.margins && this.style.margins.right) || 8; this.ri = n - 1 + m; this.follow = true; for (const p of this.panes) p.auto = true; this.layoutDirty = true; }
+  fitView() { const n = this.bars.length; this.sp = RC.clamp(this.sp || 7, 2, 30); const m = (this.style.margins && this.style.margins.right) || 8; this.ri = n - 1 + m; this.follow = true; for (const p of this.panes) p.auto = true; this._savePanes(); this.layoutDirty = true; }
   _applySavedView() { const v = this.cfg.view; if (!v || !this.bars.length) return false; this.sp = RC.clamp(v.sp || 7, 0.4, 120); const m = (this.style.margins && this.style.margins.right) || 8; this.ri = this.bars.length - 1 + (v.off != null ? v.off : m); this.follow = v.off == null || v.off >= 0; return true; }
   saveView() { if (!this.bars.length) return; this.cfg.view = { sp: +this.sp.toFixed(2), off: +(this.ri - (this.bars.length - 1)).toFixed(2) }; }
   resetView() { this.fitView(); this.render(true); this.saveView(); this.emit('change'); }
@@ -3994,6 +3997,7 @@ P.draw = function () {
   // replay curtain
   if (this.replay) { cx.fillStyle = CA(st.text.color, 0.06); const x = this.xOf(this.bars.length - 0.5); if (x < pw) cx.fillRect(x, 0, pw - x, H - TIME_H); }
   this.rtBtn.classList.toggle('on', this.bars.length > 0 && this.iOf(this.pw) < this.bars.length - 1 - 1);
+  if (this.autoBtn) { const man = this.panes.some(p => !p.auto); this.autoBtn.classList.toggle('on', man); if (man) this.autoBtn.style.right = Math.max(4, (this.axW - 26) / 2) + 'px'; }
 };
 
 /* ---------------- series ---------------- */
@@ -6435,7 +6439,7 @@ I.play = function (force) {
 (function (RC) {
 'use strict';
 const h = RC.h, ui = RC.ui, IV = RC.IV;
-const APPV = RC.APPV = '2026.12.12.4';
+const APPV = RC.APPV = '2026.12.12.5';
 
 /* =================== settings =================== */
 const S = RC.S = RC.merge(RC.settingsDefaults(), RC.store.get('settings', {}) || {});
@@ -6470,6 +6474,10 @@ else if (!RC.store.get('mig.vp1', false)) {
     cfg.inds.push({ uid: RC.uid(), id: 'vrvp', inp: {}, st: {}, vis: true, pane: 'main' }); vpAdded = true;
   }
   RC.store.set('mig.vp1', true); RC.store.set('ws', ws);
+}
+if (!RC.store.get('mig.auto1', false)) {   // older versions could save a stretched manual price scale; start everyone on auto-fit
+  for (const t of ws.tabs) for (const cfg of t.charts || []) for (const pn of cfg.panes || []) { delete pn.auto; delete pn.lo; delete pn.hi; }
+  RC.store.set('mig.auto1', true); RC.store.set('ws', ws);
 }
 app.ws = ws;
 app.saveWS = RC.debounce(() => { const tab = app.tab(); if (tab) tab.charts = app.charts.map(c => c.cfg); RC.store.set('ws', ws); }, 500);

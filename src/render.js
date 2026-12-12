@@ -175,6 +175,7 @@ P.draw = function () {
   // replay curtain
   if (this.replay) { cx.fillStyle = CA(st.text.color, 0.06); const x = this.xOf(this.bars.length - 0.5); if (x < pw) cx.fillRect(x, 0, pw - x, H - TIME_H); }
   this.rtBtn.classList.toggle('on', this.bars.length > 0 && this.iOf(this.pw) < this.bars.length - 1 - 1);
+  if (this.autoBtn) { const man = this.panes.some(p => !p.auto); this.autoBtn.classList.toggle('on', man); if (man) this.autoBtn.style.right = Math.max(4, (this.axW - 26) / 2) + 'px'; }
 };
 
 /* ---------------- series ---------------- */

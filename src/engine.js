@@ -49,8 +49,9 @@ class Chart extends RC.Emitter {
       h('button', { title: 'Scroll left', onclick: () => this.scrollBars(-Math.round(this.vis().n / 4)) }, '‹'), h('button', { title: 'Scroll right', onclick: () => this.scrollBars(Math.round(this.vis().n / 4)) }, '›'),
       h('button', { title: 'Reset chart', onclick: () => this.resetView() }, '⟲'));
     this.rtBtn = h('button', { class: 'rtbtn', title: 'Scroll to the most recent bar', onclick: () => this.scrollToRealtime() }, '»');
+    this.autoBtn = h('button', { class: 'autobtn', title: 'Auto-fit the price scale', onclick: e => { e.stopPropagation(); this._autoScaleAll(); this.render(true); this.emit('change'); } }, 'A');
     this.paneBtns = h('div', { class: 'panebtns' });
-    host.append(this.cv, this.ov, this.legend, this.paneBtns, this.nav, this.rtBtn, this.msgEl);
+    host.append(this.cv, this.ov, this.legend, this.paneBtns, this.nav, this.rtBtn, this.autoBtn, this.msgEl);
     this.cx = this.cv.getContext('2d'); this.ox = this.ov.getContext('2d');
     this._bindInput();
   }
@@ -168,7 +169,7 @@ class Chart extends RC.Emitter {
   xOf(i) { return this.pw - (this.ri - i) * this.sp; }
   iOf(x) { return this.ri - (this.pw - x) / this.sp; }
   vis() { const i0 = Math.max(0, Math.floor(this.iOf(0))), i1 = Math.min(this.bars.length - 1, Math.ceil(this.iOf(this.pw))); return { i0, i1, n: Math.max(0, i1 - i0 + 1), f0: this.iOf(0), f1: this.iOf(this.pw) }; }
-  fitView() { const n = this.bars.length; this.sp = RC.clamp(this.sp || 7, 2, 30); const m = (this.style.margins && this.style.margins.right) || 8; this.ri = n - 1 + m; this.follow = true; for (const p of this.panes) p.auto = true; this.layoutDirty = true; }
+  fitView() { const n = this.bars.length; this.sp = RC.clamp(this.sp || 7, 2, 30); const m = (this.style.margins && this.style.margins.right) || 8; this.ri = n - 1 + m; this.follow = true; for (const p of this.panes) p.auto = true; this._savePanes(); this.layoutDirty = true; }
   _applySavedView() { const v = this.cfg.view; if (!v || !this.bars.length) return false; this.sp = RC.clamp(v.sp || 7, 0.4, 120); const m = (this.style.margins && this.style.margins.right) || 8; this.ri = this.bars.length - 1 + (v.off != null ? v.off : m); this.follow = v.off == null || v.off >= 0; return true; }
   saveView() { if (!this.bars.length) return; this.cfg.view = { sp: +this.sp.toFixed(2), off: +(this.ri - (this.bars.length - 1)).toFixed(2) }; }
   resetView() { this.fitView(); this.render(true); this.saveView(); this.emit('change'); }
