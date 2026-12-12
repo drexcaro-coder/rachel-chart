@@ -1,0 +1,26 @@
+{
+  "BYBIT-s": [
+    {"type":"snapshot","topic":"kline.1.BTCUSDT","data":[{"start":1797090180000,"end":1797090239999,"interval":"1","open":"48124.8","close":"48119.2","high":"48124.9","low":"48118.4","volume":"0.398307","turnover":"19166.479875","confirm":false,"timestamp":1797090189381}],"ts":1797090189381},
+    {"topic":"tickers.BTCUSDT","ts":1797090190869,"type":"snapshot","cs":121284784335,"data":{"symbol":"BTCUSDT","lastPrice":"48119.2","highPrice24h":"48301.3","lowPrice24h":"46339.3","prevPrice24h":"46458.4","volume24h":"10261.715943","turnover24h":"485149452.76372134","price24hPcnt":"0.0357","usdIndexPrice":"48093.438341"}}
+  ],
+  "BYBIT-l": [
+    {"topic":"kline.1.XAUUSDT","data":[{"start":1797090180000,"end":1797090239999,"interval":"1","open":"3732.74","close":"3732.74","high":"3732.74","low":"3732.74","volume":"0","turnover":"0","confirm":false,"timestamp":1797090191028}],"ts":1797090191028,"type":"snapshot"},
+    {"topic":"tickers.XAUUSDT","type":"snapshot","data":{"symbol":"XAUUSDT","price24hPcnt":"0.008083","lastPrice":"3732.74","prevPrice24h":"3702.81","highPrice24h":"3737.31","lowPrice24h":"3695.18","turnover24h":"53841765.0062","volume24h":"14460.9870"}}
+  ],
+  "OKX-b": [ {"arg":{"channel":"candle1m","instId":"XAU-USDT-SWAP"},"data":[["1797090180000","3732.5","3732.5","3732.5","3732.5","0","0","0","0"]]} ],
+  "OKX-p": [ {"arg":{"channel":"tickers","instId":"XAU-USDT-SWAP"},"data":[{"instType":"SWAP","instId":"XAU-USDT-SWAP","last":"3732.5","open24h":"3700.1","high24h":"3736.8","low24h":"3695.5","volCcy24h":"21972.335","vol24h":"21972335","ts":"1797090191174"}]} ],
+  "BITGET": [ {"action":"snapshot","arg":{"instType":"USDT-FUTURES","channel":"ticker","instId":"XAUUSDT"},"data":[{"instId":"XAUUSDT","lastPr":"3731.9","open24h":"3699.15","high24h":"3736.5","low24h":"3694.79","baseVolume":"20914.45","quoteVolume":"77821003.2289","ts":"1797090191612"}],"ts":1797090191620} ],
+  "GATE-s": [
+    {"time":1797090191,"time_ms":1797090191904,"channel":"spot.tickers","event":"update","result":{"currency_pair":"BTC_USDT","last":"48115.7","lowest_ask":"48115.7","highest_bid":"48115.6","change_percentage":"3.4964","base_volume":"12065.397942","quote_volume":"570147785.9349892","high_24h":"48293.2","low_24h":"46344.2"}},
+    {"time":1797090192,"time_ms":1797090192091,"channel":"spot.candlesticks","event":"update","result":{"t":"1797090180","v":"84251.8369363","c":"48115.7","h":"48120.2","l":"48115.6","o":"48120.1","n":"1m_BTC_USDT","a":"1.750965","w":false}}
+  ],
+  "COINBASE": [
+    {"type":"match","trade_id":1183760941,"side":"buy","size":"0.0000002","price":"48095.29","product_id":"BTC-USD","sequence":141785796870,"time":"2026-12-12T15:43:10.897041Z"},
+    {"type":"ticker","sequence":141785796786,"product_id":"BTC-USD","price":"48095.29","open_24h":"46680.59","volume_24h":"7870.58846214","low_24h":"46364.84","high_24h":"48291.21","time":"2026-12-12T15:43:10.532842Z"}
+  ],
+  "KRAKEN": [ {"channel":"ticker","type":"snapshot","data":[{"symbol":"BTC/USD","bid":48092.7,"ask":48092.8,"last":48092.8,"volume":4413.14103625,"vwap":47204.4,"low":46316.1,"high":48259.4,"change":1681.0,"change_pct":3.62,"timestamp":"2026-12-12T15:43:10.365486Z"}]} ],
+  "BINANCE-s": [
+    {"stream":"btcusdt@miniTicker","data":{"e":"24hrMiniTicker","E":1797090192016,"s":"BTCUSDT","c":"48110.47000000","o":"46435.77000000","h":"48287.99000000","l":"46345.72000000","v":"19654.69694000","q":"928814172.60764430"}},
+    {"stream":"btcusdt@kline_1m","data":{"e":"kline","E":1797090192031,"s":"BTCUSDT","k":{"t":1797090180000,"T":1797090239999,"s":"BTCUSDT","i":"1m","o":"48116.42000000","c":"48110.47000000","h":"48116.43000000","l":"48110.46000000","v":"1.32843000","n":320,"x":false,"q":"63914.67225990","V":"0.14405000","Q":"6930.31642190","B":"0"}}}
+  ]
+}

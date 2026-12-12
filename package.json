@@ -1,0 +1,14 @@
+{
+  "name": "rachel-chart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RACHEL CHART \u2014 TradingView-style charting PWA (live crypto, gold, forex, stocks, indices; indicators; unlimited drawings).",
+  "type": "module",
+  "scripts": {
+    "build": "node build/build.mjs",
+    "test": "node tests/ta.test.mjs && node tests/data.test.mjs && node tests/live-frames.test.mjs",
+    "test:browser": "node build/build.mjs && node tests/e2e.mjs all",
+    "deploy": "node build/build.mjs && npx wrangler deploy"
+  },
+  "devDependencies": {}
+}

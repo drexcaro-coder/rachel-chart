@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "RACHEL CHART",
+  "short_name": "RACHEL",
+  "description": "Your own TradingView-style charting platform: live crypto, gold, forex, stocks and indices with every indicator and unlimited drawings.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#09090b",
+  "theme_color": "#0f0f12",
+  "categories": ["finance", "productivity", "business"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Gold (XAUUSD)", "short_name": "Gold", "url": "./?s=OKX:XAUUSDT.P", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Bitcoin", "short_name": "BTC", "url": "./?s=BYBIT:BTCUSDT", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
