@@ -298,8 +298,15 @@ dlg.settings = function (tabIdx) {
       h('div', { class: 'row wrap' }, h('button', { class: 'btn p', onclick: () => testSources(res) }, 'Test data sources'), h('button', { class: 'btn', onclick: async () => { for (const ex of RC.CRYPTO_EX) await RC.idb.set('syms2:' + ex, null); RC.symbols.lists = {}; ui.toast('Symbol lists will reload on next search'); } }, 'Refresh symbol lists')), res);
     return box;
   };
+  const introColors = () => {
+    const box = h('div', { class: 'row wrap', id: 'introColors' }), draw = () => {
+      const cur = S().introColors, set = (i, v) => { const n = cur.slice(); n[i] = RC.color.hex(v); S().introColors = n; A.saveSettings(); };
+      box.replaceChildren(ui.colorBtn(cur[0], v => set(0, v), 'Top color'), ui.colorBtn(cur[1], v => set(1, v), 'Bottom color'), h('button', { class: 'btn', onclick: () => { S().introColors = RC.settingsDefaults().introColors; A.saveSettings(); draw(); } }, 'Reset'));
+    };
+    draw(); return [h('span', { class: 'fl' }, 'Logo colors'), box];
+  };
   const appTab = () => h('div', { class: 'col' },
-    sec('Intro animation', [h('span', { class: 'fl' }, 'Play 3D intro'), ui.sel(S().intro, [['always', 'Every launch'], ['daily', 'Once a day'], ['never', 'Never']], v => { S().intro = v; A.saveSettings(); })], [h('span', { class: 'fl' }, 'Preview'), h('button', { class: 'btn', onclick: () => { m.close(); RC.intro.play(true); } }, 'Play intro now')]),
+    sec('Intro animation', [h('span', { class: 'fl' }, 'Play 3D intro'), ui.sel(S().intro, [['always', 'Every launch'], ['daily', 'Once a day'], ['never', 'Never']], v => { S().intro = v; A.saveSettings(); })], introColors(), [h('span', { class: 'fl' }, 'Preview'), h('button', { class: 'btn', onclick: () => { m.close(); RC.intro.play(true); } }, 'Play intro now')]),
     sec('Alerts', [h('span', { class: 'fl' }, 'Sound'), ui.chk(S().sound, v => { S().sound = v; A.saveSettings(); })], [h('span', { class: 'fl' }, 'Browser notifications'), ui.chk(S().notify, v => { S().notify = v; A.saveSettings(); if (v && 'Notification' in window) Notification.requestPermission().catch(() => { }); })]),
     sec('Backup', [h('span', { class: 'fl' }, 'All tabs, drawings, alerts, watchlists, themes'), h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: () => RC.download('rachel-chart-backup-' + RC.fdate(Date.now(), RC.tz.local, 'iso') + '.json', JSON.stringify(RC.store.all()), 'application/json') }, 'Export backup'), fileBtn('Import backup', txt => { const j = JSON.parse(txt); for (const k in j) RC.store.set(k, j[k]); ui.toast('Backup imported. Reloading…'); setTimeout(() => location.reload(), 800); }))],
       [h('span', { class: 'fl' }, 'Start over'), h('button', { class: 'btn danger', onclick: async () => { if (await ui.confirm('Reset RACHEL CHART? This removes your tabs, drawings, alerts and settings on this device.', 'Reset')) { try { Object.keys(localStorage).filter(k => k.startsWith('rc.')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* ignore */ } location.reload(); } } }, 'Reset app')]),

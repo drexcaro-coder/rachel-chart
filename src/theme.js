@@ -120,6 +120,7 @@ RC.settingsDefaults = function () {
     uiFont: 'Inter', uiSize: 13,
     tz: 'local',
     intro: 'always',    // always | daily | never
+    introColors: ['#59287a', '#1dcdde'],   // the intro logo's top and bottom color
     sound: true, notify: true,
     proxies: ['https://mehx-pro-chart.drex-caro.workers.dev/api/proxy'],
     yahooPoll: 4,       // seconds between Yahoo refreshes for the visible chart

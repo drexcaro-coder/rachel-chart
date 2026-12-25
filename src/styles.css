@@ -291,6 +291,44 @@ input[type=range] { accent-color: var(--accent); }
 #intro canvas { display: block; }
 .iskip { position: absolute; right: calc(18px + var(--sar)); bottom: calc(18px + var(--sab)); padding: 7px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.18); color: rgba(255,255,255,.75); background: rgba(255,255,255,.04); font-size: 12px; letter-spacing: .06em; }
 .iskip:hover { color: #fff; border-color: rgba(255,255,255,.4); }
+html.introwait::before { content: ''; position: fixed; inset: 0; z-index: 4999; background: #000; animation: iwait 0s linear 6s forwards; } @keyframes iwait { to { visibility: hidden; } }   /* black from the first paint until the intro starts */
+
+/* 3D logo intro (src/intro3d.js). Its colors come from Settings → App: --ia top color, --ib bottom color, --ibl light bottom, --ig1..3 the button */
+@font-face { font-family: 'Rajdhani Intro'; font-weight: 600 700; src: url(data:font/woff2;base64,__INTRO_FONT__) format('woff2'); }   /* Rajdhani Bold, (c) 2014 Indian Type Foundry, SIL Open Font License 1.1 (assets/fonts); only the letters the intro uses */
+#intro.i3 { background: #000; transition: opacity 1.2s; cursor: default; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+#intro.i3 .i3C { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#intro.i3 .i3Lt { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: screen; z-index: 1; }
+.i3L { position: absolute; inset: 0; z-index: 2; pointer-events: none; font: 400 16px/1.2 'Rajdhani Intro', Rajdhani, Manrope, Inter, system-ui, sans-serif; color: #fff; overflow: hidden; }
+.i3Tag { position: absolute; top: calc(6.5vh + var(--sat)); left: 0; right: 0; text-align: center; font-weight: 700; font-size: clamp(10px, 1.05vw, 15px); letter-spacing: .85em; margin-right: -.85em; color: #cfd6e3; opacity: 0; transition: opacity 1.4s ease; text-shadow: 0 0 18px color-mix(in srgb, var(--ia) 33%, transparent); }
+.i3Tag.on { opacity: .9; } .i3Tag .l { display: inline-block; } .i3Tag .sp { display: inline-block; width: 1.5em; }
+.i3T { position: absolute; white-space: nowrap; font-style: italic; font-weight: 700; text-transform: uppercase; line-height: .92; perspective: 900px; filter: drop-shadow(0 2px 0 #05040a) drop-shadow(0 8px 22px #000c) drop-shadow(0 0 26px color-mix(in srgb, var(--ia) 47%, transparent)) drop-shadow(0 0 46px color-mix(in srgb, var(--ib) 20%, transparent)); }
+.i3T .l { display: inline-block; opacity: 0; will-change: transform, opacity; transform-origin: 50% 80%; background: linear-gradient(176deg, #fff 0%, #eef2f8 34%, #9aa3b4 49%, #2a2f3b 52%, #dfe5ef 60%, #fff 82%, #c7cfdc 100%); -webkit-background-clip: text; background-clip: text; color: transparent; } .i3T .sp { display: inline-block; width: .32em; }
+.i3W { left: 7vw; top: 50%; margin-top: -.5em; font-size: clamp(44px, 9.4vw, 180px); letter-spacing: .06em; }
+.i3R { left: 0; right: 0; text-align: center; top: 50%; margin-top: -.47em; font-size: clamp(64px, 17vw, 320px); letter-spacing: .03em; }
+.i3P { left: 0; right: 0; text-align: center; bottom: 15vh; font-size: clamp(24px, 4.6vw, 86px); letter-spacing: .14em; margin-right: -.14em; } .i3P .ln { display: inline-block; }
+.i3End { position: absolute; left: 0; right: 0; bottom: 9vh; text-align: center; opacity: 0; transform: translateY(18px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1); } .i3End.on { opacity: 1; transform: none; pointer-events: auto; }
+.i3Sub { font-weight: 600; font-size: clamp(10px, 1vw, 14px); --k: min(.6em, 1.65vw); letter-spacing: var(--k); margin-right: calc(-1 * var(--k)); white-space: nowrap; color: #9fb0c8; margin-bottom: 2.2vh; }
+.i3Go { cursor: pointer; font-family: inherit; font-weight: 700; font-size: clamp(13px, 1.15vw, 17px); letter-spacing: .42em; padding: 1.05em 2.6em 1.05em 3em; border-radius: 99px; color: #fff; border: 1px solid #ffffff38; background: linear-gradient(110deg, color-mix(in srgb, var(--ig1) 80%, transparent), color-mix(in srgb, var(--ig2) 80%, transparent) 55%, color-mix(in srgb, var(--ig3) 80%, transparent)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ia) 20%, transparent) inset, 0 10px 40px #000a, 0 0 38px color-mix(in srgb, var(--ia) 33%, transparent), 0 0 70px color-mix(in srgb, var(--ib) 15%, transparent); backdrop-filter: blur(8px); transition: transform .25s ease, box-shadow .25s ease; }
+.i3Go b { font-weight: 700; margin-left: .4em; } .i3Go:hover, .i3Go:focus-visible { transform: translateY(-2px); box-shadow: 0 0 0 1px #ffffff66 inset, 0 14px 44px #000b, 0 0 48px color-mix(in srgb, var(--ia) 67%, transparent), 0 0 90px color-mix(in srgb, var(--ib) 33%, transparent); }
+.i3Rail { position: absolute; right: calc(30px + var(--sar)); top: 50%; height: 36vh; margin-top: -18vh; width: 1px; background: linear-gradient(#ffffff00, #ffffff2e 12%, #ffffff2e 88%, #ffffff00); pointer-events: auto; }
+.i3Rail > i { position: absolute; left: -.5px; top: 0; width: 2px; height: 0; background: linear-gradient(var(--ia), var(--ib)); box-shadow: 0 0 12px color-mix(in srgb, var(--ibl) 60%, transparent); }
+.i3Rail u { position: absolute; left: -5px; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; border: 1px solid #ffffff66; background: #05040a; cursor: pointer; transition: all .35s ease; }
+.i3Rail u em { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); font-style: normal; font-weight: 700; font-size: 11px; letter-spacing: .32em; color: #c9d3e6; opacity: 0; white-space: nowrap; transition: opacity .35s ease; }
+.i3Rail u.on { border-color: var(--ibl); background: var(--ib); box-shadow: 0 0 14px var(--ib), 0 0 26px color-mix(in srgb, var(--ia) 53%, transparent); transform: scale(1.25); } .i3Rail u.on em, .i3Rail:hover u em { opacity: 1; }
+.i3Cap { position: absolute; left: calc(3.4vw + var(--sal)); bottom: calc(5vh + var(--sab)); opacity: 0; transition: opacity 1s ease; } .i3Cap.on { opacity: 1; }
+.i3Cap i { display: block; font-style: normal; font-weight: 700; font-size: clamp(10px, .85vw, 13px); letter-spacing: .4em; color: var(--ibl); }
+.i3Cap b { display: block; font-weight: 700; font-size: clamp(14px, 1.6vw, 26px); letter-spacing: .24em; color: #eef2f8; margin-top: .25em; transition: opacity .35s ease, transform .35s ease; } .i3Cap.sw b { opacity: 0; transform: translateY(6px); }
+.i3Hint { position: absolute; left: 0; right: 0; bottom: 4.6vh; text-align: center; opacity: 0; transition: opacity 1s ease; } .i3Hint.on { opacity: 1; }
+.i3Hint span { font-weight: 700; font-size: clamp(9px, .78vw, 12px); letter-spacing: .55em; margin-right: -.55em; color: #c9d3e6cc; }
+.i3Hint i { display: block; width: 1px; height: 34px; margin: 10px auto 0; background: linear-gradient(#ffffff00, var(--ibl)); animation: i3Dr 1.8s ease-in-out infinite; transform-origin: top; }
+@keyframes i3Dr { 0% { transform: scaleY(0); opacity: 0; } 40% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1) translateY(18px); opacity: 0; } }
+#intro.i3 .iskip { right: calc(22px + var(--sar)); bottom: calc(9vh + 16px + var(--sab)); z-index: 5; background: #0000004d; border: 1px solid #ffffff2e; color: #d6dcec; letter-spacing: .2em; font: 600 11px Manrope, Inter, system-ui, sans-serif; padding: 8px 14px; border-radius: 999px; transition: opacity .4s ease; } #intro.i3 .iskip:hover { color: #fff; border-color: #ffffff66; }
+@media (max-aspect-ratio: 1/1) {
+  .i3W { left: 0; right: 0; text-align: center; top: auto; bottom: 21vh; margin-top: 0; font-size: clamp(46px, 16vw, 110px); } .i3R { font-size: clamp(60px, 24vw, 170px); top: 61%; }
+  .i3P { bottom: 19vh; font-size: clamp(28px, 9.6vw, 62px); line-height: 1.05; } .i3P .ln { display: block; }
+  .i3Rail { right: calc(14px + var(--sar)); height: 28vh; margin-top: -14vh; } .i3Rail u em { display: none; } .i3Cap { left: 6vw; bottom: calc(3.4vh + var(--sab)); } .i3Hint { bottom: 11vh; } .i3End { bottom: 8vh; }
+  #intro.i3.atend .iskip { opacity: 0; pointer-events: none; }   /* ENTER is there: no room for both */
+}
 #boot { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 4000; transition: opacity .3s; color: var(--muted); }
 #boot.gone { opacity: 0; pointer-events: none; }
 

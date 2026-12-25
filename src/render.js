@@ -10,7 +10,7 @@ RC.dash = dash;
 P.render = function (force) {
   if (force) this.layoutDirty = true;
   if (this._raf || this._dead) return;
-  this._raf = requestAnimationFrame(() => { this._raf = 0; if (this._dead) return; try { this.draw(); this.renderOverlay(); this.updateLegend(); } catch (e) { console.error('[RC] render', e); } });
+  this._raf = requestAnimationFrame(() => { this._raf = 0; if (this._dead || (RC.intro && RC.intro.covers)) return;   /* hidden behind the intro: app.js redraws when it fades */ try { this.draw(); this.renderOverlay(); this.updateLegend(); } catch (e) { console.error('[RC] render', e); } });
 };
 
 /* ---------------- layout & scales ---------------- */

@@ -1,4 +1,5 @@
-/* RACHEL CHART — 3D motion intro (canvas, no libraries): perspective floor, rising 3D candles, particle wordmark */
+/* RACHEL CHART — intro: decides when it plays, and which one. The 3D logo intro is in intro3d.js; the canvas one below
+   (perspective floor, rising 3D candles, particle wordmark) plays where the browser has no WebGL2 or asks for less motion. */
 (function (RC) {
 'use strict';
 const I = RC.intro = {};
@@ -14,14 +15,27 @@ I.should = function (S) {
   return true;
 };
 
+/** Plays the intro; force = asked for in Settings. While `covers` is true nothing behind it is visible, so the charts rest.
+ *  Emits 'intro-out' on RC.bus when the fade to the chart starts and 'intro-done' when the intro is gone. */
 I.play = function (force) {
-  if (I.running) return; I.running = true; RC.store.set('introDay', today());
+  if (I.running) return null;
+  I.running = I.covers = true; RC.store.set('introDay', today());
+  const S = RC.S || {}, reduce = !force && !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ov = document.createElement('div'); ov.id = 'intro'; ov.setAttribute('aria-label', 'RACHEL CHART intro'); document.body.append(ov);
+  const onOut = () => { I.covers = false; RC.bus.emit('intro-out'); }, onEnd = () => { I.running = false; RC.bus.emit('intro-done'); };
+  let finish = null;
+  if (!reduce && RC.intro3d) { try { finish = RC.intro3d.start(ov, { colors: S.introColors, onOut, onEnd }); } catch (e) { console.info('RACHEL CHART plays the simple intro here:', e.message); ov.removeAttribute('class'); ov.removeAttribute('style'); ov.replaceChildren(); } }
+  I.kind = finish ? '3d' : 'simple';
+  if (!finish) finish = simple(ov, reduce, onOut, onEnd);
+  if (document.hidden) finish();
+  return { finish };
+};
+
+function simple(ov, reduce, onOut, onEnd) {
   const S = RC.S || {}, U = RC.uiColors ? RC.uiColors(S) : { accent: '#e8a58b', up: '#089981', down: '#F23645', text: '#eee' }, A = RC.color;
-  const reduce = !force && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ov = document.createElement('div'); ov.id = 'intro'; ov.setAttribute('aria-label', 'RACHEL CHART intro. Tap to skip.');
   const cv = document.createElement('canvas'), skip = document.createElement('button');
   skip.className = 'iskip'; skip.textContent = 'Skip';
-  ov.append(cv, skip); document.body.append(ov);
+  ov.append(cv, skip);
   const x = cv.getContext('2d');
   const phone = Math.min(innerWidth, innerHeight) < 600, dpr = Math.min(window.devicePixelRatio || 1, phone ? 1.75 : 2);
   let W = 0, H = 0;
@@ -31,7 +45,7 @@ I.play = function (force) {
   const DUR = reduce ? 1500 : 4800, t0 = performance.now(); let done = false, raf = 0, endAt = 0;
   const finish = () => {
     if (done) return; done = true; endAt = performance.now();
-    ov.classList.add('out'); setTimeout(() => { cancelAnimationFrame(raf); ov.remove(); removeEventListener('resize', size); removeEventListener('keydown', onKey, true); I.running = false; if (RC.bus) RC.bus.emit('intro-done'); }, 460);
+    ov.classList.add('out'); onOut(); setTimeout(() => { cancelAnimationFrame(raf); ov.remove(); removeEventListener('resize', size); removeEventListener('keydown', onKey, true); onEnd(); }, 460);
   };
   const onKey = () => finish();
   ov.addEventListener('pointerdown', finish); skip.addEventListener('click', finish); addEventListener('keydown', onKey, true);
@@ -161,7 +175,6 @@ I.play = function (force) {
     if (!done || performance.now() - endAt < 460) raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
-  if (document.hidden) finish();
-  return { finish };
-};
+  return finish;
+}
 })(typeof window !== 'undefined' ? (window.RC = window.RC || {}) : (globalThis.RC = globalThis.RC || {}));

@@ -24,6 +24,9 @@
 </style>
 </head>
 <body>
+<script>/* the intro starts from black: cover the page before its first paint (same rule as RC.intro.should) */
+try { var is = (JSON.parse(localStorage.getItem('rc.settings')) || {}).intro || 'always'; if (is !== 'never' && !/[?&]nointro\b/.test(location.search) && !(is === 'daily' && JSON.parse(localStorage.getItem('rc.introDay')) === new Date().toISOString().slice(0, 10))) document.documentElement.classList.add('introwait'); } catch (e) { /* storage blocked: no cover */ }
+</script>
 <div id="app">
   <header id="top">
     <div id="brand"><span class="logo">R</span><span class="bn">RACHEL <b>CHART</b></span></div>

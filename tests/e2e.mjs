@@ -1,5 +1,5 @@
 // Browser end-to-end check of the built app (public/index.html) with mocked market data.
-// Usage: node tests/e2e.mjs [desktop|phone|sw|all]
+// Usage: node tests/e2e.mjs [desktop|intro|legacy|phone|sw|all]
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
@@ -46,8 +46,10 @@ async function desktop(browser) {
   console.log('desktop');
   const ctx = await mkContext(browser, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage(); watch(page, 'desktop');
-  await step('load + intro plays', async () => { await page.goto(BASE); await page.waitForSelector('#intro canvas', { timeout: 5000 }); await sleep(2300); await page.screenshot({ path: join(shots, 'd01-intro-a.png') }); await sleep(1100); await page.screenshot({ path: join(shots, 'd02-intro-b.png') }); });
-  await step('intro ends by itself', async () => { await page.waitForSelector('#intro', { state: 'detached', timeout: 7000 }); });
+  await step('load + 3D intro plays, Enter opens the chart', async () => {
+    await page.goto(BASE); await page.waitForFunction(() => RC.intro.kind === '3d' && RC.intro3d.state.frames > 3, null, { timeout: 15000 }); await page.screenshot({ path: join(shots, 'd01-intro.png') });
+    await page.keyboard.press('Enter'); await page.waitForSelector('#intro', { state: 'detached', timeout: 5000 });
+  });
   await step('welcome dialog', async () => { await page.waitForSelector('.modal', { timeout: 4000 }); await page.screenshot({ path: join(shots, 'd03-welcome.png') }); await page.click('.modal .btn.p'); });
   await step('chart loads (Bybit BTCUSDT 1h)', async () => { await chartReady(page, 100); await sleep(1500); await page.screenshot({ path: join(shots, 'd04-main.png') }); });
   await step('live updates move last bar', async () => { const a = await page.evaluate(() => RC.app.active.bars.at(-1).c); await sleep(2200); const b = await page.evaluate(() => RC.app.active.bars.at(-1).c); if (a === b) throw new Error('last close did not change: ' + a); });
@@ -219,7 +221,12 @@ async function phone(browser) {
   console.log('phone');
   const ctx = await mkContext(browser, { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36' });
   const page = await ctx.newPage(); watch(page, 'phone');
-  await step('phone: intro', async () => { await page.goto(BASE); await sleep(2500); await page.screenshot({ path: join(shots, 'p01-intro.png') }); await page.waitForSelector('#intro', { state: 'detached', timeout: 7000 }); });
+  await step('phone: intro', async () => { await page.goto(BASE); await page.waitForFunction(() => RC.intro.kind === '3d' && RC.intro3d.state.frames > 3, null, { timeout: 15000 });
+    await page.evaluate(() => { RC.intro3d.hook.p = 0.18; }); await sleep(900); await page.screenshot({ path: join(shots, 'p01-intro.png') }); await page.evaluate(() => { RC.intro3d.hook.p = null; });
+    const cdp = await ctx.newCDPSession(page), touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 200, y }] });
+    await touch('touchStart', 700); for (let y = 660; y >= 380; y -= 40) await touch('touchMove', y); await touch('touchEnd');   // swipe up about a third of the screen
+    await page.waitForFunction(() => RC.intro3d.state.p > 0.4 && RC.intro3d.state.p < 0.62, null, { timeout: 5000 });
+    await page.locator('#intro .iskip').tap(); await page.waitForSelector('#intro', { state: 'detached', timeout: 5000 }); });
   await step('phone: chart', async () => { const m = page.locator('.modal .btn.p'); await m.waitFor({ timeout: 4000 }).catch(() => null); if (await m.count()) { await page.screenshot({ path: join(shots, 'p02-welcome.png') }); await m.click(); } await chartReady(page, 50); await sleep(1200); await page.screenshot({ path: join(shots, 'p03-main.png') }); });
   await step('phone: watchlist sheet', async () => { await page.locator('#mnav button', { hasText: 'Watchlist' }).tap(); await sleep(1500); await page.screenshot({ path: join(shots, 'p04-watchlist.png') }); await page.locator('#mnav button', { hasText: 'Chart' }).tap(); await sleep(300); });
   await step('phone: symbol search', async () => { await page.locator('#toolbar .tb.sym').tap(); await page.waitForSelector('.ssearch'); await page.fill('.ssearch input', 'gold'); await sleep(600); await page.screenshot({ path: join(shots, 'p05-search.png') }); await page.locator('.ssearch .ib[title=Close]').tap(); });
@@ -250,6 +257,80 @@ async function sw(browser) {
   await ctx.close();
 }
 
+async function intro(browser) {
+  console.log('intro');
+  const open = async (opts, init) => { const ctx = await mkContext(browser, Object.assign({ viewport: { width: 640, height: 360 } }, opts)), page = await ctx.newPage(); watch(page, 'intro'); if (init) await page.addInitScript(init); return page; };
+  const playing = page => page.waitForFunction(() => window.RC && RC.intro && RC.intro.kind === '3d' && RC.intro3d.state.frames > 2, null, { timeout: 20000 });
+  const gone = (page, ms) => page.waitForSelector('#intro', { state: 'detached', timeout: ms || 5000 });
+
+  await step('intro: RACHEL CHART in the 3D style, all five chapters, then the chart', async () => {
+    const page = await open(null, () => { window.seen = []; new MutationObserver(() => { const w = document.documentElement.classList.contains('introwait'), i = !!document.getElementById('intro'), k = (w ? 'black' : '-') + '/' + (i ? 'intro' : '-'); if (seen[seen.length - 1] !== k) seen.push(k); }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); });
+    await page.goto(BASE); await playing(page);
+    const text = await page.evaluate(() => ({ tag: document.querySelector('.i3Tag').textContent, all: document.getElementById('intro').textContent, font: document.fonts.check('700 40px "Rajdhani Intro"', 'WELCOME') }));
+    if (text.tag !== 'RACHEL CHART' || /MEHX/i.test(text.all) || !text.font) throw new Error('name or title font: ' + JSON.stringify(text));
+    const r = await page.evaluate(async () => {   // autoplay on a stepped clock (17.2 s of film, plus up to a step per move and stop)
+      const I = RC.intro3d, chapters = [], titles = new Set(), modalEarly = () => !!document.querySelector('.modal'); let t = 0, ch = -1, early = false;
+      for (; t < 30 && !I.state.done; t += 0.1) { I.hook.t = t; await new Promise(q => requestAnimationFrame(q)); if (I.state.ch !== ch) { ch = I.state.ch; chapters.push(ch); } for (const e of document.querySelectorAll('.i3T')) if (e.style.visibility === 'visible') titles.add(e.textContent); early = early || modalEarly(); }
+      return { chapters: chapters.join(), end: +t.toFixed(1), titles: [...titles].join(' / '), enter: document.querySelector('.i3End').classList.contains('on'), early };
+    });
+    if (r.chapters !== '0,1,2,3,4' || r.titles !== 'WELCOME / TRADER / HERE WE’RE THE TOP 1%' || !r.enter || r.early) throw new Error(JSON.stringify(r));
+    if (r.end < 17 || r.end > 18.6) throw new Error('expected the intro to end by itself after about 17 s, ended at ' + r.end);
+    await gone(page); await page.waitForSelector('.modal', { timeout: 4000 });   // the welcome dialog waits for the intro
+    const seen = await page.evaluate(() => seen.join(' ')); if (seen !== '-/- black/- -/intro -/-' && seen !== 'black/- -/intro -/-') throw new Error('expected black, then the intro, then the chart, got ' + seen);
+    await page.context().close();
+  });
+  await step('intro: charts rest behind it and are drawn when it fades', async () => {
+    const page = await open(); await page.goto(BASE); await playing(page); await page.waitForFunction(() => RC.app.active.bars.length > 50, null, { timeout: 15000 });
+    const during = await page.evaluate(async () => { const c = RC.app.active, d = c.draw; window.draws = 0; c.draw = function () { draws++; return d.apply(this, arguments); }; for (let k = 0; k < 5; k++) { c.render(true); await new Promise(q => setTimeout(q, 120)); } return draws; });
+    if (during !== 0) throw new Error('charts drew ' + during + ' times behind the intro');
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => draws > 0, null, { timeout: 3000 }); await gone(page);
+    const lit = await page.evaluate(() => { const cv = RC.app.active.cv, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, s = new Set(); for (let i = 0; i < d.length; i += 4 * 97) s.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return s.size; });
+    if (lit < 12) throw new Error('chart looks empty after the intro: ' + lit + ' colors'); await page.context().close();
+  });
+  await step('intro: keys drive it and do not reach the chart; Skip and ENTER open the chart', async () => {
+    const page = await open(); await page.goto(BASE); await playing(page);
+    await page.keyboard.press('b'); await sleep(300); if (await page.locator('.ssearch').count()) throw new Error('a letter typed during the intro opened the symbol search behind it');
+    await page.keyboard.press('ArrowDown'); await page.waitForFunction(() => RC.intro3d.state.p > 0.14, null, { timeout: 8000 });
+    await page.locator('#intro .iskip').click(); await gone(page); if (await page.evaluate(() => RC.intro.running)) throw new Error('still marked as running');
+    await page.evaluate(() => { document.querySelectorAll('.mbd').forEach(m => m.remove()); RC.store.set('welcomed', true); }); await page.reload(); await playing(page);
+    await page.evaluate(() => { RC.intro3d.hook.p = 1; }); await page.waitForSelector('.i3End.on'); await sleep(1100); await page.locator('.i3Go').click(); await gone(page);
+    await page.keyboard.type('b'); await page.waitForSelector('.ssearch', { timeout: 3000 }); await page.context().close();
+  });
+  // One pixel where the logo faces the camera head-on used to become NaN (a dot product rounded above 1), and the bloom spread it into a black patch.
+  await step('intro: no black patch over the logo', async () => {
+    const page = await open({ viewport: { width: 1280, height: 720 } }, () => addEventListener('pointermove', e => e.stopImmediatePropagation(), true));   // the mouse tilts the camera: keep it still, so these moments stay the ones that broke
+    await page.goto(BASE); await playing(page);
+    const r = await page.evaluate(async () => {
+      const t2 = document.createElement('canvas'); t2.width = 160; t2.height = 90; const x = t2.getContext('2d', { willReadFrequently: true }), cv = document.querySelector('.i3C'), H = RC.intro3d.hook, raf = () => new Promise(q => requestAnimationFrame(q)), out = [];
+      for (const [p, t] of [[0.18, 3], [0.36, 7], [0.76, 15], [0.76, 16.4], [0.76, 17], [0.76, 17.1], [0.76, 19.8], [1, 21]]) { H.p = p; H.t = t; await raf(); await raf(); await raf(); x.drawImage(cv, 0, 0, 160, 90); const d = x.getImageData(0, 0, 160, 90).data; let n = 0, max = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i] + d[i + 1] + d[i + 2]; if (v < 5) n++; if (v > max) max = v; } out.push([p, t, n, max]); }
+      return out;
+    });
+    const bad = r.filter(([, , n, max]) => n > 400 || max < 200); if (bad.length) throw new Error('black patch or empty picture at [progress, time, black px of 14400, brightest]: ' + JSON.stringify(bad)); await page.context().close();
+  });
+  await step('intro: logo colors in Settings, preview and reset', async () => {
+    const page = await open({ viewport: { width: 1280, height: 800 } }); await page.goto(BASE + '?nointro'); await chartReady(page); await page.evaluate(() => { RC.store.set('welcomed', true); document.querySelectorAll('.mbd').forEach(m => m.remove()); });
+    if (await page.evaluate(() => document.documentElement.classList.contains('introwait'))) throw new Error('?nointro must not cover the page');
+    await page.evaluate(() => { while (RC.ui.hasModal()) { RC.ui.closeMenus(); const b = document.querySelector('.modal .btn'); if (!b) break; b.click(); } RC.dlg.settings(); }); await page.locator('.setdlg .tabsbar button', { hasText: /^App$/ }).click();
+    await page.locator('#introColors .cbtn').nth(1).click(); const sw = page.locator('.cpk .cpg .sw').nth(12), want = await page.evaluate(c => RC.color.hex(c), await sw.getAttribute('title')); await sw.click(); await page.keyboard.press('Escape');
+    const got = await page.evaluate(() => ({ c: RC.S.introColors.join(), d: RC.settingsDefaults().introColors.join(), saved: JSON.parse(localStorage.getItem('rc.settings')).introColors.join() }));
+    if (got.c !== '#59287a,' + want || got.saved !== got.c && !(await page.waitForFunction(c => JSON.parse(localStorage.getItem('rc.settings')).introColors.join() === c, got.c, { timeout: 3000 }))) throw new Error('expected #59287a,' + want + ', got ' + JSON.stringify(got));
+    await page.locator('.setdlg .btn', { hasText: 'Play intro now' }).click(); await playing(page); const ib = await page.evaluate(() => [document.getElementById('intro').style.getPropertyValue('--ib'), RC.intro3d._geo.palette(...RC.S.introColors).b]); if (ib[0] !== ib[1] || ib[0] === '#1dcdde') throw new Error('the preview does not use the picked color: ' + ib);
+    await page.keyboard.press('Escape'); await gone(page);
+    await page.evaluate(() => RC.dlg.settings()); await page.locator('.setdlg .tabsbar button', { hasText: /^App$/ }).click(); await page.locator('#introColors .btn', { hasText: 'Reset' }).click();
+    const back = await page.evaluate(() => RC.S.introColors.join()); if (back !== got.d) throw new Error('reset gave ' + back); await page.context().close();
+  });
+  await step('intro: simple one without WebGL2, short one with reduced motion, none when switched off', async () => {
+    const a = await open(null, () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...r) { return k === 'webgl2' ? null : g.call(this, k, ...r); }; });
+    await a.goto(BASE); await a.waitForFunction(() => RC.intro.kind === 'simple' && document.querySelector('#intro canvas'), null, { timeout: 5000 }); if (await a.evaluate(() => document.getElementById('intro').className) !== '') throw new Error('3D leftovers on the simple intro');
+    await gone(a, 8000); await a.context().close();
+    const b = await open({ reducedMotion: 'reduce' }); await b.goto(BASE); await b.waitForFunction(() => RC.intro.kind === 'simple', null, { timeout: 5000 }); await gone(b, 4000); await b.context().close();
+    const c = await open(null, () => localStorage.setItem('rc.settings', '{"intro":"never"}')); await c.goto(BASE); await chartReady(c); if (await c.evaluate(() => !!RC.intro.kind || document.documentElement.classList.contains('introwait'))) throw new Error('intro played although it is switched off'); await c.context().close();
+  });
+  await step('intro: goes to the chart when the graphics driver drops out', async () => {
+    const page = await open(); await page.goto(BASE); await playing(page); await page.evaluate(() => document.querySelector('.i3C').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); await gone(page); await page.context().close();
+  });
+}
+
 async function legacy(browser) {   // a workspace saved by an older version with a stretched manual price scale
   const ctx = await mkContext(browser, { viewport: { width: 1200, height: 800 } });
   const page = await ctx.newPage(); watch(page, 'legacy');
@@ -269,6 +350,7 @@ async function legacy(browser) {   // a workspace saved by an older version with
 const browser = await chromium.launch({ executablePath: undefined });
 try {
   if (mode === 'desktop' || mode === 'all') { await desktop(browser); await legacy(browser); }
+  if (mode === 'intro' || mode === 'all') await intro(browser);
   if (mode === 'legacy') await legacy(browser);
   if (mode === 'phone' || mode === 'all') await phone(browser);
   if (mode === 'sw' || mode === 'all') await sw(browser);

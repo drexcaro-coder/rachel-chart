@@ -2,7 +2,7 @@
 (function (RC) {
 'use strict';
 const h = RC.h, ui = RC.ui, IV = RC.IV;
-const APPV = RC.APPV = '2026.12.12.6';
+const APPV = RC.APPV = '2026.12.25.1';
 
 /* =================== settings =================== */
 const S = RC.S = RC.merge(RC.settingsDefaults(), RC.store.get('settings', {}) || {});
@@ -516,9 +516,12 @@ app.boot = function () {
   setInterval(netStatus, 2000); window.addEventListener('online', netStatus); window.addEventListener('offline', netStatus);
   window.addEventListener('beforeunload', () => { const t = app.tab(); if (t) t.charts = app.charts.map(c => c.cfg); RC.store.set('ws', ws); RC.store.set('settings', S); });
   if (RC.alerts) RC.alerts.init();
-  if (vpAdded) setTimeout(() => ui.toast(h('span', null, 'Volume Profile is on your charts. Use the ', h('b', null, 'Profile'), ' button to switch types, open settings or remove it.'), 'info', 9000), RC.intro && RC.intro.should(S) ? 5600 : 1500);
+  RC.bus.on('intro-out', () => app.charts.forEach(c => c.render(true)));
   if (RC.intro && RC.intro.should(S)) RC.intro.play();
-  if (!RC.store.get('welcomed', false)) setTimeout(() => { if (!ui.hasModal()) { RC.store.set('welcomed', true); RC.dlg.welcome(); } }, RC.intro && RC.intro.should(S) ? 5200 : 600);
+  document.documentElement.classList.remove('introwait');
+  const afterIntro = (fn, ms) => { if (!(RC.intro && RC.intro.running)) { setTimeout(fn, ms); return; } const off = RC.bus.on('intro-done', () => { off(); setTimeout(fn, 300); }); };
+  if (vpAdded) afterIntro(() => ui.toast(h('span', null, 'Volume Profile is on your charts. Use the ', h('b', null, 'Profile'), ' button to switch types, open settings or remove it.'), 'info', 9000), 1500);
+  if (!RC.store.get('welcomed', false)) afterIntro(() => { if (!ui.hasModal()) { RC.store.set('welcomed', true); RC.dlg.welcome(); } }, 600);
 };
 if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => app.boot()); else setTimeout(() => app.boot(), 0); }
 })(typeof window !== 'undefined' ? (window.RC = window.RC || {}) : (globalThis.RC = globalThis.RC || {}));

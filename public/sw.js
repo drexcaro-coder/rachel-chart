@@ -1,5 +1,5 @@
 /* RACHEL CHART service worker — offline app shell, fast reloads, alert notifications */
-const VERSION = '2026.12.12.6';
+const VERSION = '2026.12.25.1';
 const CACHE = 'rachel-chart-' + VERSION;
 const FONT_CACHE = 'rachel-fonts-v1';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/favicon.svg', './icons/apple-touch-icon.png'];

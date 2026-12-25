@@ -13,7 +13,7 @@ Your own TradingView-style charting platform. It runs in any browser on PC, Mac,
 - **Workspace:** unlimited tabs. Layouts of 1–16 charts with symbol, interval, crosshair and time sync. Saved layouts, Bar Replay, go-to-date, range buttons, log/percent/indexed/inverted scales, and snapshots.
 - **Panels:** watchlists with sections, live details, price alerts and drawing alerts, a hotlist of top movers, an economic calendar, the object tree and a data window.
 - **Customisation:** 13 themes plus your own saved themes. You can recolor every part of the interface and chart (candles, wicks, borders, background, grid, crosshair, scales, watermark) and pick from 35 fonts. Themes can be exported and imported.
-- **3D intro animation:** plays when the app opens (Settings → App sets every launch, once a day or never). Tap to skip.
+- **3D intro:** the RACHEL CHART logo is forged in 3D, in the style of the MEHX DELTA CHART intro. It has five chapters, plays by itself in about 17 seconds, and follows your scroll, swipe or arrow keys. SKIP, ENTER or the Enter key opens the chart. Settings → App sets how often it plays and the logo's two colors. A simpler intro plays where the browser has no WebGL2 or asks for less motion.
 
 ## Put it online (recommended: Cloudflare, same as MEHX)
 
@@ -51,6 +51,7 @@ Open `public/index.html` in Chrome or Edge. Crypto and gold stream live right aw
 src/            source modules (core, data feeds, indicators, engine, drawings, UI, intro …)
 build/build.mjs bundles src/ into public/index.html (one self-contained file)
 public/         the deployable app: index.html, sw.js, manifest, icons
+assets/         icon sources and the intro's title font (Rajdhani, SIL Open Font License)
 worker.js       Cloudflare Worker: serves public/ and the /api routes
 api.js          /api/proxy (allow-listed market data only) and /api/health
 tests/          unit tests, real exchange payload fixtures, browser tests
