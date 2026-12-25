@@ -261,19 +261,21 @@ const EXZ = [-0.95, -0.55, -0.15, 0.25, 0.65, 1.05], EXX = [-0.1, 0.18, -0.05, -
  */
 X.start = function (ov, o) {
   o = o || {};
-  const hook = X.hook, C = palette((o.colors && o.colors[0]) || COLORS[0], (o.colors && o.colors[1]) || COLORS[1]);
+  const began = performance.now(), hook = X.hook, C = palette((o.colors && o.colors[0]) || COLORS[0], (o.colors && o.colors[1]) || COLORS[1]);
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) throw new Error('no WebGL2');
   let seed = 20261207; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   const hdr = !!gl.getExtension('EXT_color_buffer_float'), IF = hdr ? gl.RGBA16F : gl.RGBA8, TY = hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
-  const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(s)); return s; };
+  const made = [], sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const prog = (vs, fs) => {
-    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('program: ' + gl.getProgramInfoLog(p));
-    const U = {}; p.u = n => (U[n] !== undefined ? U[n] : (U[n] = gl.getUniformLocation(p, n)));
-    gl.useProgram(p); if (p.u('uPur')) gl.uniform3fv(p.u('uPur'), C.lTop); if (p.u('uCya')) gl.uniform3fv(p.u('uCya'), C.lBottom);
-    return p;
+    const p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs), U = {}; gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    p.u = n => (U[n] !== undefined ? U[n] : (U[n] = gl.getUniformLocation(p, n))); made.push([p, v, f]); return p;
   };
   const P_BG = prog(V_FULL, F_BG), P_SLAB = prog(V_SLAB, F_SLAB), P_FLOOR = prog(V_FLOOR, F_FLOOR), P_PART = prog(V_PART, F_PART), P_PRE = prog(V_FULL, F_PRE), P_DOWN = prog(V_FULL, F_DOWN), P_UP = prog(V_FULL, F_UP), P_COMP = prog(V_FULL, F_COMP);
+  for (const [p, v, f] of made) {                                   // asked only now, so the driver could compile them side by side
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('shader: ' + (gl.getShaderInfoLog(v) || gl.getShaderInfoLog(f) || gl.getProgramInfoLog(p)));
+    gl.useProgram(p); if (p.u('uPur')) gl.uniform3fv(p.u('uPur'), C.lTop); if (p.u('uCya')) gl.uniform3fv(p.u('uCya'), C.lBottom);
+  }
   gl.useProgram(P_SLAB); gl.uniform3fv(P_SLAB.u('uTop'), C.sTop); gl.uniform3fv(P_SLAB.u('uBot'), C.sBottom);
 
   /* ---- geometry ---- */
@@ -409,7 +411,7 @@ X.start = function (ov, o) {
   lsz();
   const TQ = gl.getExtension('EXT_disjoint_timer_query_webgl2'); let tqs = [], gpu = 0, gpuL = 0, gpuN = 0;
   const qa = { slow: 0, ema: 0, test: null, lock: false, ok: false };
-  const S = X.state = { p: 0, ch: 0, hdr, msaa: useMS, scale, frames: 0, ready: false, gpu: 0, tq: !!TQ, lock: false, done: false };
+  const S = X.state = { p: 0, ch: 0, hdr, msaa: useMS, scale, frames: 0, ready: false, gpu: 0, tq: !!TQ, lock: false, done: false, setup: Math.round(performance.now() - began) };   // setup: ms to prepare the scene
   function gpuPoll() {
     if (!TQ) return; const dis = gl.getParameter(TQ.GPU_DISJOINT_EXT);
     while (tqs.length && gl.getQueryParameter(tqs[0], gl.QUERY_RESULT_AVAILABLE)) { const q = tqs.shift(); if (!dis) { gpuL = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gpu = gpuN++ ? gpu + (gpuL - gpu) * 0.15 : gpuL; } gl.deleteQuery(q); }

@@ -147,6 +147,7 @@ async function desktop(browser) {
   await step('go to date + range buttons', async () => { await page.locator('#bottombar .bb', { hasText: /^5D$/ }).click(); await page.waitForFunction(() => RC.app.active.cfg.iv === '5', null, { timeout: 8000 }); await sleep(800); await page.screenshot({ path: join(shots, 'd23-range-5d.png') }); });
   await step('layouts save + open', async () => { await page.evaluate(() => { RC.store.set('layouts', [{ id: 'x', name: 'Saved', at: Date.now(), tab: RC.clone(RC.app.tab()) }]); RC.dlg.layouts(); }); await page.waitForSelector('.modal .lrow'); await page.locator('.modal .lrow .btn.p').first().click(); await sleep(400); const n = await page.evaluate(() => RC.app.ws.tabs.length); if (n < 5) throw new Error('tabs ' + n); });
   await step('chart context menu', async () => { const box = await page.locator('.cell.shown .ov').boundingBox(); await page.mouse.click(box.x + 300, box.y + 200, { button: 'right' }); await page.waitForSelector('.menu'); await page.screenshot({ path: join(shots, 'd24-context.png') }); await page.keyboard.press('Escape'); });
+  await step('an alert message does not cover the buttons of an open dialog', () => alertsClear(page));
   await step('color picker opens above the settings dialog and keeps it open', async () => {
     await page.evaluate(() => { const c = RC.app.active; const ind = c.inds.find(i => i.def.id === 'rsi') || c.addIndicator('rsi'); RC.dlg.indSettings(c, ind); });
     await page.waitForSelector('.isdlg'); await page.locator('.isdlg .tabsbar button', { hasText: 'Style' }).click();
@@ -217,6 +218,21 @@ async function desktop(browser) {
   await ctx.close();
 }
 
+// Price alerts stay on screen until dismissed. Two of them must leave a tall dialog's buttons (OK, Cancel, close) free.
+async function alertsClear(page) {
+  await page.evaluate(() => {
+    document.querySelectorAll('.toast').forEach(t => t.remove()); for (const p of ['47,950.5', '48,120.0']) RC.ui.toast('🔔 Alert · BTCUSDT crossed above ' + p + ' on the 1h chart (Bybit)', 'alert', 0);
+    const c = RC.app.active; RC.dlg.indSettings(c, c.inds.find(i => i.def.id === 'vrvp') || c.addIndicator('vrvp'));
+  });
+  await page.waitForSelector('.isdlg'); await sleep(400);
+  const r = await page.evaluate(() => {
+    const box = document.querySelector('.isdlg').getBoundingClientRect(), covered = [...document.querySelectorAll('.isdlg .mfoot .btn, .isdlg .mhead .ib')].map(b => { const q = b.getBoundingClientRect(), hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return b.contains(hit) ? '' : (b.textContent || b.title) + ' covered by ' + (hit && hit.closest('.toast') ? 'an alert' : hit ? hit.className || hit.tagName : 'nothing'); }).filter(Boolean);
+    const out = { covered, tall: box.height / innerHeight, alerts: document.querySelectorAll('.toast.alert').length }; [...document.querySelectorAll('.isdlg .mfoot .btn')].find(b => b.textContent === 'Cancel').click(); document.querySelectorAll('.toast').forEach(t => t.remove()); return out;
+  });
+  if (r.alerts < 2 || r.tall < 0.6) throw new Error('the check needs two alerts and a tall dialog, got ' + JSON.stringify(r)); if (r.covered.length) throw new Error(r.covered.join(', '));
+  await page.waitForSelector('.isdlg', { state: 'detached', timeout: 5000 });
+}
+
 async function phone(browser) {
   console.log('phone');
   const ctx = await mkContext(browser, { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36' });
@@ -231,6 +247,7 @@ async function phone(browser) {
   await step('phone: watchlist sheet', async () => { await page.locator('#mnav button', { hasText: 'Watchlist' }).tap(); await sleep(1500); await page.screenshot({ path: join(shots, 'p04-watchlist.png') }); await page.locator('#mnav button', { hasText: 'Chart' }).tap(); await sleep(300); });
   await step('phone: symbol search', async () => { await page.locator('#toolbar .tb.sym').tap(); await page.waitForSelector('.ssearch'); await page.fill('.ssearch input', 'gold'); await sleep(600); await page.screenshot({ path: join(shots, 'p05-search.png') }); await page.locator('.ssearch .ib[title=Close]').tap(); });
   await step('phone: drawing sheet', async () => { await page.locator('#drawfab').tap(); await sleep(300); await page.screenshot({ path: join(shots, 'p06-draw-sheet.png') }); await page.locator('.menu .mi', { hasText: 'Trend Line' }).first().tap(); const box = await page.locator('.cell.shown .ov').boundingBox(); await page.touchscreen.tap(box.x + 100, box.y + 300); await page.touchscreen.tap(box.x + 250, box.y + 200); await sleep(300); const n = await page.evaluate(() => RC.app.active.dm.list.length); if (n < 1) throw new Error('no drawing from taps'); await page.screenshot({ path: join(shots, 'p07-drawn.png') }); });
+  await step('phone: an alert message does not cover the buttons of an open dialog', () => alertsClear(page));
   await step('phone: indicators', async () => { await page.locator('#mnav button', { hasText: 'Indicators' }).tap(); await page.waitForSelector('.idlg'); await sleep(200); await page.screenshot({ path: join(shots, 'p08-indicators.png') }); await page.locator('.irow', { hasText: 'MACD' }).first().tap(); await page.locator('.idlg .ib[title=Close]').tap(); await sleep(500); await page.screenshot({ path: join(shots, 'p09-macd.png') }); });
   const autoTap = async label => {
     await page.evaluate(() => { const c = RC.app.active; c.main.auto = false; c.main.lo = 0; c.main.hi = 1e6; c._savePanes(); c.render(true); c.draw(); });
@@ -325,6 +342,15 @@ async function intro(browser) {
     await gone(a, 8000); await a.context().close();
     const b = await open({ reducedMotion: 'reduce' }); await b.goto(BASE); await b.waitForFunction(() => RC.intro.kind === 'simple', null, { timeout: 5000 }); await gone(b, 4000); await b.context().close();
     const c = await open(null, () => localStorage.setItem('rc.settings', '{"intro":"never"}')); await c.goto(BASE); await chartReady(c); if (await c.evaluate(() => !!RC.intro.kind || document.documentElement.classList.contains('introwait'))) throw new Error('intro played although it is switched off'); await c.context().close();
+  });
+  await step('intro: opened in the background, it waits to be seen', async () => {
+    const hide = () => Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    const a = await open(null, hide); await a.goto(BASE); await playing(a); await sleep(1600); const s = await a.evaluate(() => ({ running: RC.intro.running, done: RC.intro3d.state.done })); if (!s.running || s.done) throw new Error('expected the 3D intro to stay, got ' + JSON.stringify(s)); await a.context().close();
+    const b = await open({ reducedMotion: 'reduce' }, hide); await b.goto(BASE); await b.waitForFunction(() => RC.intro.kind === 'simple', null, { timeout: 5000 }); await gone(b, 1000); await b.context().close();
+  });
+  await step('intro: a shader the driver refuses means the simple intro, not a black screen', async () => {
+    const page = await open(null, () => { const s = WebGL2RenderingContext.prototype.shaderSource; WebGL2RenderingContext.prototype.shaderSource = function (sh, src) { return s.call(this, sh, src.replace('vec3 aces(', 'vec3 broken here(')); }; });
+    await page.goto(BASE); await page.waitForFunction(() => RC.intro.kind === 'simple' && document.querySelector('#intro canvas'), null, { timeout: 8000 }); await gone(page, 8000); await page.context().close();
   });
   await step('intro: goes to the chart when the graphics driver drops out', async () => {
     const page = await open(); await page.goto(BASE); await playing(page); await page.evaluate(() => document.querySelector('.i3C').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); await gone(page); await page.context().close();

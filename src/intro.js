@@ -27,7 +27,7 @@ I.play = function (force) {
   if (!reduce && RC.intro3d) { try { finish = RC.intro3d.start(ov, { colors: S.introColors, onOut, onEnd }); } catch (e) { console.info('RACHEL CHART plays the simple intro here:', e.message); ov.removeAttribute('class'); ov.removeAttribute('style'); ov.replaceChildren(); } }
   I.kind = finish ? '3d' : 'simple';
   if (!finish) finish = simple(ov, reduce, onOut, onEnd);
-  if (document.hidden) finish();
+  if (document.hidden && I.kind === 'simple') finish();             // opened in the background: the 3D one waits for the page to be seen (no frames until then), the simple one runs on the clock
   return { finish };
 };
 
